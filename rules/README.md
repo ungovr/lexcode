@@ -1870,8 +1870,8 @@ array, from its `[` to the first `]`.
 A scope here is a signal, as an Android permission request is: the server
 offers the access to apps, and an offer is not the use of it. A near-miss name
 (`patient`, a scope with no permissions, the out-of-order `.dus` the page gives
-as invalid), a `patient/` scope under another key or in another string, and
-the `permission-patient` capability are not read.
+as invalid), and a `patient/` scope under another key or in another string,
+are not read.
 
 Known gaps in the SMART rules:
 
@@ -1880,21 +1880,33 @@ Known gaps in the SMART rules:
   access") are not matched. The data either reaches can be about patients.
 - A configuration kept under another name (`smart-configuration.json`), or
   built by the server's code rather than kept as a file, is not read.
+- The `permission-patient` capability is not matched. The conformance page
+  describes it as "support for patient-level scopes (e.g.,
+  `patient/Observation.rs`)", and `scopes_supported` is only RECOMMENDED, so a
+  server can offer patient-level scopes without listing them.
+- A scope written with a JSON-escaped slash (`"patient\/*.read"`, which PHP's
+  `json_encode` emits by default) is missed.
+- A `]` inside an earlier scope's query suffix ends the array early, so the
+  scopes after it are lost.
 - The file being present is a hint for `handles_health_records`, a
   declaration-only activity, which the record's `declaration_files` section
   names; no rule reads it.
 
 ### SPDX document
 
-`spdx-` rules read an SPDX 3.0 document in its JSON-LD form, a `*.spdx.json`
-file. The AI profile's `useSensitivePersonalInformation` "Records if sensitive
+`spdx-` rules read an SPDX 3.0 document in its JSON-LD form, in a file named
+`*.spdx.json`. That name is SPDX 2.3's "suggested naming convention" for JSON
+(SPDX 2.3.1, conformance section 4.4), applied here to 3.0 JSON-LD; the 3.0.1
+serializations page names no file extension. The AI profile's `useSensitivePersonalInformation` "Records if sensitive
 personal information is used during model training or could be used during the
 inference", and the Dataset profile's `hasSensitivePersonalInformation`
 "Describes if any sensitive personal information is present in the dataset"
 (the SPDX 3.0.1 model). Both take a PresenceType: `yes`, `no` or
 `noAssertion`. The 3.0.1 JSON-LD context spells the keys
 `ai_useSensitivePersonalInformation` and
-`dataset_hasSensitivePersonalInformation`, with the value a bare string.
+`dataset_hasSensitivePersonalInformation`, with the value a bare string: the
+3.0.1 JSON schema gives both properties as
+`{"enum": ["no", "noAssertion", "yes"]}`.
 
 - `spdx-sensitive-personal-info`: either key with the value `"yes"`, in any
   object of the document, as `processes_personal_data`. `no` ("Indicates
@@ -1916,9 +1928,6 @@ Known gaps in the SPDX rules:
   JSON-LD file under another name (`.jsonld`) is not read either. The
   `*.spdx` tag-value and `*.spdx.yaml` files the declaration files list takes
   from SPDX 2.3 are not read.
-- The value written as a full IRI
-  (`https://spdx.org/rdf/3.0.1/terms/Core/PresenceType/yes`), which the
-  context's `@vocab` typing also resolves, is not matched.
 - An AI package's training information (a hint for `trains_models`) and its
   safety risk assessment (a hint for the declaration-only
   `high_risk_decisions`) are named by the record's `declaration_files`
@@ -1927,8 +1936,9 @@ Known gaps in the SPDX rules:
 ### CycloneDX bill of materials
 
 `cyclonedx-` rules read a CycloneDX bill of materials in its JSON form,
-`bom.json` or a `*.cdx.json` file (the CycloneDX 1.7 JSON reference and
-schema). A component of type `machine-learning-model` is "A model based on
+`bom.json` or a `*.cdx.json` file, the JSON names among CycloneDX's
+"Recognized file patterns" (the specification overview). In the CycloneDX 1.7
+JSON reference and schema, a component of type `machine-learning-model` is "A model based on
 training data that can make predictions or decisions without being explicitly
 programmed to do so", and its `modelCard` "SHOULD be specified for any
 component of type `machine-learning-model` and must not be specified for other

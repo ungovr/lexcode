@@ -20,9 +20,11 @@ rules:
     # obtain launch context when app is launched from an EHR"), launch/patient ("ask for a patient to be
     # selected at launch time") and offline_access ("Request a refresh_token") are left out, as are a
     # near-miss name (patient, patient/Observation with no permissions, the out-of-order .dus the page
-    # gives as invalid, xpatient/), a patient/ scope under another key (scopes) or in another string,
-    # and the permission-patient capability. user/ and system/ scopes are not matched: rules/README.md
-    # lists them as known gaps, since data a user or a client system may access can be about patients.
+    # gives as invalid, xpatient/), and a patient/ scope under another key (scopes) or in another
+    # string. user/ and system/ scopes, and the permission-patient capability ("support for patient-level
+    # scopes (e.g., patient/Observation.rs)", in a file where scopes_supported is only RECOMMENDED), are
+    # not matched: rules/README.md lists them as known gaps, with an escaped slash (patient\/) and a ]
+    # inside an earlier scope's query suffix.
     patterns:
       - pattern-regex: '"scopes_supported"\s*+:\s*+\[[^\]]*+\]'
       - pattern-regex: '(?<![\w"\\])"(?P<SCOPE>patient/(?:\*|[A-Za-z]++)\.(?:read|write|\*|(?=[cruds])c?r?u?d?s?)(?:\?[^"\s]*+)?)"'

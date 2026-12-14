@@ -3,6 +3,8 @@ rules:
     languages: [json]
     severity: INFO
     message: Lists datasets in the model card of a machine-learning-model component in a CycloneDX bill of materials (modelCard.modelParameters.datasets), the datasets used to train and evaluate the model, which may be training models (trains_models).
+    # File names: bom.json and *.cdx.json, the JSON names among the "Recognized file patterns" of the
+    # CycloneDX specification overview (https://cyclonedx.org/specification/overview/).
     # Source: the CycloneDX 1.7 JSON reference (https://cyclonedx.org/docs/latest/json/) and its schema
     # (https://cyclonedx.org/schema/bom-1.7.schema.json). A component of type machine-learning-model is
     # "A model based on training data that can make predictions or decisions without being explicitly

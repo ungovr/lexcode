@@ -174,7 +174,8 @@ not counted.
 
 ### SPDX document
 
-For SPDX 3.0 documents lexcode reads `*.spdx.json`: an AI package's
+For SPDX 3.0 documents in JSON-LD lexcode reads files named `*.spdx.json`
+(SPDX 2.3's suggested name for JSON, applied to 3.0): an AI package's
 `ai_useSensitivePersonalInformation` or a dataset's
 `dataset_hasSensitivePersonalInformation` set to `"yes"`. `no` and
 `noAssertion` are not counted, and the tag-value and YAML forms are not read.

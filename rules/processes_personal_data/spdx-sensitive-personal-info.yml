@@ -13,9 +13,14 @@ rules:
     # presence of the field"), no ("Indicates absence of the field") and noAssertion ("Makes no assertion
     # about the field"). The 3.0.1 JSON-LD context (https://spdx.org/rdf/3.0.1/spdx-context.jsonld) spells
     # the keys ai_useSensitivePersonalInformation and dataset_hasSensitivePersonalInformation, typed
-    # "@vocab" over the PresenceType terms, so the value is the bare string "yes". The file names (*.spdx.json)
-    # are SPDX 2.3's, from the declaration files list's source
-    # (https://spdx.github.io/spdx-spec/v2.3/conformance/).
+    # "@vocab" over the PresenceType terms, and the 3.0.1 JSON schema
+    # (https://spdx.org/schema/3.0.1/spdx-json-schema.json) gives both properties as
+    # {"enum": ["no", "noAssertion", "yes"]}, so the value is the bare string "yes". The file name
+    # *.spdx.json is SPDX 2.3's "suggested naming convention" for JSON (SPDX 2.3.1 conformance, section 4.4,
+    # https://spdx.github.io/spdx-spec/v2.3.1/conformance/, the declaration files list's source), applied
+    # here to 3.0 JSON-LD; the 3.0.1 serializations page names no file extension.
+    # declaration_kinds names spdx_document: *.spdx.json is an extension include, and a *.spdx.json that
+    # also holds "privacy_level" would otherwise be named under the LTI tool configuration kind.
     # Signal strength, though the document is the developer's own statement: the declaration files list
     # names procurement and product-security law as its gatekeeper, not a review of what the product
     # does, and a package marked yes may be another party's model or dataset the product ships rather
@@ -46,6 +51,7 @@ rules:
       activity: processes_personal_data
       mentioned: performs
       strength: signal
+      declaration_kinds: [spdx_document]
       definition: https://lexlint.io/activities/processes-personal-data
       provenance: ungovr-original
       license: MIT
