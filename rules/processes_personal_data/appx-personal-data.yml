@@ -15,13 +15,14 @@ rules:
     # leaves out photos and the Android rule leaves out storage.
     # The engine's xml rules read no .appxmanifest file, so this is a generic rule over its text, with
     # the Name attribute in either quote and beside any other attribute. Each name is matched only on
-    # its own element (a contacts DeviceCapability is not one), and an element inside an XML comment,
-    # on one line or across lines, declares nothing and is left out.
+    # its own element (a contacts DeviceCapability is not one), and an element inside an XML comment
+    # or a CDATA section, on one line or across lines, declares nothing and is left out.
     patterns:
       - pattern-either:
           - pattern-regex: '<DeviceCapability\b[^>]*\sName\s*=\s*["'']location["'']'
           - pattern-regex: '<uap:Capability\b[^>]*\sName\s*=\s*["'']contacts["'']'
       - pattern-not-regex: '(?s)<!--.*?-->'
+      - pattern-not-regex: '(?s)<!\[CDATA\[.*?\]\]>'
     paths:
       include:
         - "Package.appxmanifest"

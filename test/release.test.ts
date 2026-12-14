@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isMap, isSeq, parse, parseDocument } from 'yaml';
 import { bundledRulesDir, loadRuleSet } from '../src/rules/load.js';
@@ -40,14 +40,29 @@ const LISTED_NAMES: Set<string> = (() => {
 /**
  * Outside schema key names a rule fixture may hold, exactly and case-sensitively: Amazon's Alexa skill manifest
  * keeps its privacy answers under privacyAndCompliance. A fixture reads like the file it stands for; the copy
- * rules guard LexCode's own wording, not another schema's keys. Every other occurrence of a banned stem stays
- * checked, in a fixture too, and the token stays banned in a rule's .yml and everywhere else.
+ * rules guard LexCode's own wording, not another schema's keys. An Alexa rule's .yml (`alexa-*.yml`) may hold the
+ * same key, which its pattern names. Every other occurrence of a banned stem stays checked, in those files too,
+ * and the token stays banned in any other rule's .yml and everywhere else.
  */
 const FIXTURE_SCHEMA_KEYS = ['privacyAndCompliance'];
 
-/** A JSON rule fixture under rules/ (`*.test.json`, `*.neg.test.json`) less the exact outside key names; other files whole. */
+/** The directory the copy rules walk for rules: this checkout's rules/, whatever LEXCODE_RULES_HOME says. */
+const walkedRulesDir = join(root, 'rules');
+
+/** Whether `path` lies inside `dir`, by a relative path that does not climb out (any separator, any drive). */
+function within(dir: string, path: string): boolean {
+  const rel = relative(dir, path);
+  return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
+}
+
+/**
+ * A JSON rule fixture under rules/ (`*.test.json`, `*.neg.test.json`), or an Alexa rule's .yml, less the exact
+ * outside key names; other files whole.
+ */
 function ruleFixtureCopy(path: string, text: string): string {
-  if (!path.startsWith(rulesDir + '/') || !path.endsWith('.test.json')) return text;
+  if (!within(walkedRulesDir, path)) return text;
+  const name = basename(path);
+  if (!name.endsWith('.test.json') && !/^alexa-[^/\\]*\.yml$/.test(name)) return text;
   let out = text;
   for (const k of FIXTURE_SCHEMA_KEYS) out = out.replace(new RegExp(`(?<![A-Za-z0-9_])${k}(?![A-Za-z0-9_])`, 'g'), '');
   return out;
@@ -622,10 +637,10 @@ describe('release: the rule set is complete and well formed', () => {
     expect(doc('`**/COMPLIANCE.md` and `**/COMPLIANCE.txt`')).toBe(true);
   });
 
-  it('copy rules exempt an outside schema key name, exactly, only in a rule fixture', () => {
-    const fixture = join(rulesDir, 'processes_personal_data', 'alexa-x.test.json');
-    const neg = join(rulesDir, 'processes_personal_data', 'alexa-x.neg.test.json');
-    const rule = join(rulesDir, 'processes_personal_data', 'alexa-x.yml');
+  it('copy rules exempt an outside schema key name, exactly, only in a rule fixture and an Alexa rule', () => {
+    const fixture = join(walkedRulesDir, 'processes_personal_data', 'alexa-x.test.json');
+    const neg = join(walkedRulesDir, 'processes_personal_data', 'alexa-x.neg.test.json');
+    const rule = join(walkedRulesDir, 'processes_personal_data', 'alexa-x.yml');
     const banned = (path: string, text: string): boolean => BANNED.some((re) => re.test(ruleFixtureCopy(path, text)));
     const key = '{"manifest": {"privacyAndCompliance": {"usesPersonalInfo": true}}}';
     expect(banned(fixture, key)).toBe(false);
@@ -635,8 +650,17 @@ describe('release: the rule set is complete and well formed', () => {
     expect(banned(fixture, '{"privacyandcompliance": {}}')).toBe(true);
     expect(banned(fixture, '{"privacyAndComplianceX": {}}')).toBe(true);
     expect(banned(fixture, '{"isExportCompliant": true}')).toBe(true);
-    // The token in a rule's .yml, or in a fixture outside rules/, is still caught.
-    expect(banned(rule, '# reads privacyAndCompliance')).toBe(true);
+    // An Alexa rule's .yml may hold the token, exactly; the bare word is still caught there.
+    expect(banned(rule, '# reads privacyAndCompliance')).toBe(false);
+    expect(banned(rule, '# reads privacyAndCompliance, a compliance flag')).toBe(true);
+    expect(banned(rule, '# reads privacyandcompliance')).toBe(true);
+    // The token in any other rule's .yml, or in a fixture outside rules/, is still caught.
+    expect(banned(join(walkedRulesDir, 'processes_personal_data', 'slack-x.yml'), '# reads privacyAndCompliance')).toBe(true);
+    expect(banned(join(walkedRulesDir, 'processes_personal_data', 'alexa-x.yaml.bak'), '# reads privacyAndCompliance')).toBe(true);
     expect(banned(join(root, 'test', 'repos', 'x.test.json'), key)).toBe(true);
+    expect(banned(join(root, 'test', 'repos', 'alexa-x.yml'), '# reads privacyAndCompliance')).toBe(true);
+    // Containment is by relative path against this checkout's rules/, not a string prefix: a sibling
+    // directory that starts with the same name is outside it.
+    expect(banned(join(root, 'rules-other', 'alexa-x.test.json'), key)).toBe(true);
   });
 });

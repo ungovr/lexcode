@@ -12,6 +12,10 @@ rules:
     # count is not, by the permission alone, information about a person.
     # The manifest merger drops an element marked tools:node="remove" (or "removeAll"), the way an app
     # turns down a permission a library would add, so that element requests nothing and is left out.
+    # Known gaps (rules/README.md): the match is on the literal tools: prefix, so a manifest that binds
+    # the tools namespace to another prefix and removes the permission with t:node="remove" or
+    # t:node="removeAll" still gives a signal; a <uses-permission> nested inside <application> still
+    # matches; and a vendored manifest (third_party/.../AndroidManifest.xml) is read as the app's own.
     # A <permission> element defines a permission for other apps to request and is not read.
     # Attributes match in any order and beside any others; <uses-permission-sdk-23> is the request made
     # only on Android 6 and later.

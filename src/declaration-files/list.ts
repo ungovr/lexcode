@@ -11,6 +11,9 @@ export const DECLARATION_SNAPSHOT = 'declaration-files.snapshot.yml';
 
 type Obj = Record<string, unknown>;
 
+/** The one version of the declaration files list this LexCode reads, as UnGovr's list check requires. */
+const LIST_VERSION = 1;
+
 const READS: readonly DeclarationKind['read'][] = ['keys', 'prose', 'both'];
 const ENTRY_FIELDS = new Set(['kind', 'name', 'patterns', 'contains', 'read', 'hints']);
 
@@ -38,6 +41,11 @@ function toKind(file: string, e: unknown, n: number): DeclarationKind {
     } catch (err) {
       throw new ToolError(`${where}: ${(err as Error).message}`);
     }
+    // The file name is matched without regard to case, and JavaScript and Python fold non-ASCII case
+    // differently, so the two matchers could answer otherwise. UnGovr's list check refuses it too.
+    if (!/^[\x00-\x7f]*$/.test(p.split('/').pop() as string)) {
+      throw new ToolError(`${where}: pattern ${JSON.stringify(p)} has a non-ASCII character in its file name, whose case JavaScript and Python fold differently`);
+    }
   }
   const read = e['read'];
   if (typeof read !== 'string' || !(READS as readonly string[]).includes(read)) {
@@ -56,8 +64,12 @@ function toKind(file: string, e: unknown, n: number): DeclarationKind {
   };
   // An absent contains means the path alone decides; a present one that is null or not text is a broken copy.
   if ('contains' in e) {
-    if (!isText(e['contains'])) throw new ToolError(`${where}: contains must be a non-empty string`);
-    kind.contains = e['contains'];
+    const lit = e['contains'];
+    // As UnGovr's list check: a literal of only whitespace, or one holding a non-ASCII character, is refused.
+    if (!isText(lit) || lit.trim() === '' || !/^[\x00-\x7f]*$/.test(lit)) {
+      throw new ToolError(`${where}: contains must be a non-empty string of ASCII characters`);
+    }
+    kind.contains = lit;
   }
   return kind;
 }
@@ -83,6 +95,9 @@ export function loadDeclarationList(dir: string): DeclarationList | undefined {
     throw new ToolError(`${file}: digest must be 64 lower-case hex digits`);
   }
   if (!Number.isInteger(version)) throw new ToolError(`${file}: version must be an integer`);
+  if (version !== LIST_VERSION) {
+    throw new ToolError(`${file}: the declaration files snapshot is version ${String(version)}; this LexCode reads version ${LIST_VERSION} only. Update LexCode, or use the snapshot its rule set ships.`);
+  }
   if (!Array.isArray(dirs) || !dirs.every(isText)) throw new ToolError(`${file}: dependency_dirs must be a list of names`);
   if (!Array.isArray(files)) throw new ToolError(`${file}: files must be a list`);
   if (!isObj(cases)) throw new ToolError(`${file}: cases must be a mapping`);

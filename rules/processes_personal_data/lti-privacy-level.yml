@@ -17,7 +17,9 @@ rules:
     # The file has no name of its own, so every .json file in scope is handed to the rule. The engine
     # parses each one unless a conjunct can rule it out first, so the whole-file check for the key
     # lets it skip the rest (0.035 s to 0.002 s on an 85 KB translation file); a configuration that
-    # names the key only past about 1 MB loses the match (CONTRIBUTING.md, "Cost").
+    # names the key only past about 1 MB loses the match (CONTRIBUTING.md, "Cost"). A known gap: the rule
+    # reads any .json whose "extensions" entries carry a "privacy_level", without checking that the file
+    # is otherwise an LTI tool configuration.
     patterns:
       - pattern-regex: '(?s)\A(?=.*"privacy_level").*'
       - pattern: |

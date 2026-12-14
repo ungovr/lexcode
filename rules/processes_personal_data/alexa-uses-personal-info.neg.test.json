@@ -9,7 +9,8 @@
           "usesPersonalInfo": true
         }
       },
-      "category": "KIDS_STORIES"
+      "category": "KIDS_STORIES",
+      "usesPersonalInfo": true
     },
     "privacyAndCompliance": {
       "allowsPurchases": true,

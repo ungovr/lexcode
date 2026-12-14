@@ -25,6 +25,10 @@
     <DeviceCapability Name="contacts"/>
     <uap:Capability Name="contactsList"/>
     <DeviceCapability Name="locationSensor"/>
+    <![CDATA[
+    <DeviceCapability Name="location"/>
+    <uap:Capability Name="contacts"/>
+    ]]>
   </Capabilities>
 
   <Applications>

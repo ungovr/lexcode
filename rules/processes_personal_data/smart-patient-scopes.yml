@@ -23,11 +23,13 @@ rules:
     # gives as invalid, xpatient/), and a patient/ scope under another key (scopes) or in another
     # string. user/ and system/ scopes, and the permission-patient capability ("support for patient-level
     # scopes (e.g., patient/Observation.rs)", in a file where scopes_supported is only RECOMMENDED), are
-    # not matched: rules/README.md lists them as known gaps, with an escaped slash (patient\/) and a ]
-    # inside an earlier scope's query suffix.
+    # not matched: rules/README.md lists them as known gaps, with a ] inside an earlier scope's query
+    # suffix. The slash may be written as JSON's escaped "\/" (patient\/*.read, which PHP's json_encode
+    # emits by default), which a JSON parser reads as the same string. A known gap: "scopes_supported" is
+    # read at any depth, not only at the top of the document.
     patterns:
       - pattern-regex: '"scopes_supported"\s*+:\s*+\[[^\]]*+\]'
-      - pattern-regex: '(?<![\w"\\])"(?P<SCOPE>patient/(?:\*|[A-Za-z]++)\.(?:read|write|\*|(?=[cruds])c?r?u?d?s?)(?:\?[^"\s]*+)?)"'
+      - pattern-regex: '(?<![\w"\\])"(?P<SCOPE>patient\\?/(?:\*|[A-Za-z]++)\.(?:read|write|\*|(?=[cruds])c?r?u?d?s?)(?:\?[^"\s]*+)?)"'
       - focus-metavariable: $SCOPE
     paths:
       include:

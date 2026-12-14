@@ -1,5 +1,39 @@
 [
   {
+    "category": "PURCHASE_HISTORY",
+    "purposes": [
+      "APP_FUNCTIONALITY"
+    ],
+    "data_protections": [
+      "DATA_NOT_LINKED_TO_YOU"
+    ],
+    "note": {
+      "category": "NAME",
+      "data_protections": [
+        "DATA_LINKED_TO_YOU",
+        "DATA_USED_TO_TRACK_YOU"
+      ]
+    },
+    "examples": [
+      {
+        "category": "EMAIL_ADDRESS",
+        "data_protections": [
+          "DATA_LINKED_TO_YOU",
+          "DATA_USED_TO_TRACK_YOU"
+        ]
+      }
+    ]
+  },
+  [
+    {
+      "category": "PHONE_NUMBER",
+      "data_protections": [
+        "DATA_LINKED_TO_YOU",
+        "DATA_USED_TO_TRACK_YOU"
+      ]
+    }
+  ],
+  {
     "category": "PAYMENT_INFORMATION",
     "purposes": [
       "APP_FUNCTIONALITY"

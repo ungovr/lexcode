@@ -6,6 +6,9 @@ rules:
     # The key with the <true/> that follows it; false is left out. Its companion keys (.access,
     # .background-delivery) come with it and are not matched again. The engine's xml rules do not read an
     # .entitlements file, so this is a generic rule over its text.
+    # declaration_kinds names apple_entitlements: a .entitlements file named system_prompt* or
+    # accessibility-statement* is also a system prompt or an accessibility record by the list's patterns,
+    # and the rule reads it only as entitlements.
     pattern-regex: '<key>com\.apple\.developer\.healthkit</key>\s*+<true\s*/>'
     paths:
       include:
@@ -23,6 +26,7 @@ rules:
     metadata:
       activity: processes_personal_data
       mentioned: performs
+      declaration_kinds: [apple_entitlements]
       strength: signal
       definition: https://lexlint.io/activities/processes-personal-data
       provenance: ungovr-original

@@ -26,6 +26,21 @@
       },
       {
         "label": "alexa::profile:email:read"
+      },
+      {
+        "name": "alexa::person_id:read"
+      },
+      {
+        "name": "alexa::persistent_unit_id::read"
+      },
+      {
+        "name": "alexa::profile:email:write"
+      },
+      {
+        "name": "alexa:profile:email:read"
+      },
+      {
+        "name": "alexa:devices:all:geolocation:read"
       }
     ],
     "events": {

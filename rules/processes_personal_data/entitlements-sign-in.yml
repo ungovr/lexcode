@@ -8,6 +8,9 @@ rules:
     # a sign-in form: one match per associated-domains list, at its first webcredentials entry. applinks
     # and activitycontinuation entries open pages and are left out; so are Apple Pay and push
     # notifications. The engine's xml rules do not read an .entitlements file, so this is a generic rule.
+    # declaration_kinds names apple_entitlements: a .entitlements file named system_prompt* or
+    # accessibility-statement* is also a system prompt or an accessibility record by the list's patterns,
+    # and the rule reads it only as entitlements.
     pattern-either:
       - pattern-regex: '<key>com\.apple\.developer\.applesignin</key>\s*+<array>\s*+<string>'
       - pattern-regex: '<key>com\.apple\.developer\.associated-domains</key>\s*+<array>(?:(?!</array>)[\s\S])*?\K<string>webcredentials:'
@@ -27,6 +30,7 @@ rules:
     metadata:
       activity: processes_personal_data
       mentioned: performs
+      declaration_kinds: [apple_entitlements]
       strength: signal
       definition: https://lexlint.io/activities/processes-personal-data
       provenance: ungovr-original

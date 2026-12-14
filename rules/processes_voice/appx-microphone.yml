@@ -13,10 +13,11 @@ rules:
     # code rules carry as evidence. The webcam capability is the video feed only and is left out.
     # The engine's xml rules read no .appxmanifest file, so this is a generic rule over its text, with
     # the Name attribute in either quote and beside any other attribute. A DeviceCapability inside an
-    # XML comment, on one line or across lines, declares nothing and is left out.
+    # XML comment or a CDATA section, on one line or across lines, declares nothing and is left out.
     patterns:
       - pattern-regex: '<DeviceCapability\b[^>]*\sName\s*=\s*["'']microphone["'']'
       - pattern-not-regex: '(?s)<!--.*?-->'
+      - pattern-not-regex: '(?s)<!\[CDATA\[.*?\]\]>'
     paths:
       include:
         - "Package.appxmanifest"

@@ -22,6 +22,9 @@
     -->
     <Capability Name="microphone" />
     <DeviceCapability Name="microphoneArray"/>
+    <![CDATA[
+    <DeviceCapability Name="microphone"/>
+    ]]>
   </Capabilities>
 
   <Applications>

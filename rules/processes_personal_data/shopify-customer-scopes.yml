@@ -25,7 +25,10 @@ rules:
     # "optional_scopes", a "scopes" key outside the table or in a table with a longer name, a name after
     # the string's closing quote, and a line commented out with #, which the key's anchor at the start of
     # its line keeps out. read_draft_orders (DraftOrder) is not matched; the protected customer data page
-    # counts draft orders as order data, so rules/README.md lists it as a known gap.
+    # counts draft orders as order data, so rules/README.md lists it as a known gap. The rule reads lines,
+    # not TOML, so rules/README.md also lists as gaps a quoted key ("scopes" = ...), a basic string with an
+    # escaped quote, a scope inside a multi-line string that looks like the table (read), and a very large
+    # file (a file error, and no match).
     patterns:
       - pattern-regex: '(?m)^[ \t]*\[access_scopes\][^\n]*+(?:\n(?![ \t]*\[)[^\n]*+)*+'
       - pattern-regex: '(?m)^[ \t]*scopes[ \t]*=[ \t]*(?:"[^"\n]*+"|''[^''\n]*+'')'

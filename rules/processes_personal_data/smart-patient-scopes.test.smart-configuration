@@ -16,6 +16,7 @@
     "patient/*.rs",
     "patient/Observation.cruds",
     "patient/Condition.c",
+    "patient\/Observation.read",
     "patient/Observation.rs?category=http://terminology.hl7.org/CodeSystem/observation-category|laboratory"
   ],
   "response_types_supported": ["code"],

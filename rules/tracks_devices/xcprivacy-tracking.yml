@@ -2,7 +2,7 @@ rules:
   - id: lexcode.tracking.xcprivacy-tracking
     languages: [generic]
     severity: INFO
-    message: Declares NSPrivacyTracking true in an Apple privacy manifest, the app's own statement that it uses data for tracking (linking it with other companies' data for advertising, or sharing it with a data broker), which is tracking devices (tracks_devices).
+    message: Declares NSPrivacyTracking true in an Apple privacy manifest, the app's own statement that it uses data for tracking (linking it with other companies' data for targeted advertising or advertising measurement, or sharing it with a data broker), which is tracking devices (tracks_devices).
     # The engine's xml rules do not read a .xcprivacy file, so this is a generic rule over its text. The
     # key and the <true/> that follows it, with white space between. False is left out, as are the
     # required-reason API entries (NSPrivacyAccessedAPITypes), whose declared reasons keep the value in

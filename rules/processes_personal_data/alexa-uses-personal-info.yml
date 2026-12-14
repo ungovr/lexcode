@@ -10,15 +10,17 @@ rules:
     # "manifest" (the privacy answers object the declaration files list names as this kind's literal).
     # Evidence strength, as the privacy manifest's linked data types are: the developer's own answer to the
     # gatekeeper about what the skill does, not a request for access.
-    # The key is read only in an object directly under the top-level "manifest", and only as the JSON
-    # literal true: false, the key elsewhere (a locale, the manifest itself), a string that quotes it and a
-    # near-miss name (usesPersonalInformation) are left out. The pattern does not name the object: no
-    # other object under "manifest" carries usesPersonalInfo in Amazon's schema, and its key holds a word
-    # LexCode's copy rules keep out of a rule file (test/release.test.ts exempts it only in a fixture). isChildDirected is the declaration-only
-    # serves_minors and has no rule.
+    # The key is read only in "privacyAndCompliance" directly under the top-level "manifest", and only as
+    # the JSON literal true: false, the key in any other object (publishingInformation, a locale, the
+    # manifest itself), a string that quotes it and a near-miss name (usesPersonalInformation) are left
+    # out, so a true elsewhere never outweighs the answer's false. The object's name is Amazon's key,
+    # which test/release.test.ts lets an Alexa rule file and a fixture hold, exactly as written.
+    # isChildDirected is the declaration-only serves_minors and has no rule.
+    # declaration_kinds names alexa_skill_manifest: a skill.json that also holds "privacy_level" is an LTI
+    # tool configuration too by the list's **/*.json, and the rule reads it only as the one kind.
     patterns:
       - pattern: |
-          {..., "manifest": {..., $K: {..., "usesPersonalInfo": $V, ...}, ...}, ...}
+          {..., "manifest": {..., "privacyAndCompliance": {..., "usesPersonalInfo": $V, ...}, ...}, ...}
       - focus-metavariable: $V
       - metavariable-regex:
           metavariable: $V
@@ -37,6 +39,7 @@ rules:
     metadata:
       activity: processes_personal_data
       mentioned: performs
+      declaration_kinds: [alexa_skill_manifest]
       definition: https://lexlint.io/activities/processes-personal-data
       provenance: ungovr-original
       license: MIT

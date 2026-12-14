@@ -115,8 +115,17 @@ function toRuleMeta(file: string, body: Obj): RuleMeta {
   if (Array.isArray(exclude) && exclude.length > 0 && exclude.every((p) => typeof p === 'string')) rule.exclude = exclude as string[];
   const kinds = meta['declaration_kinds'];
   // An empty list is a rule that reads every file of a format and no declaration as one: it is never named.
-  if (Array.isArray(kinds) && kinds.every((k) => typeof k === 'string')) rule.declarationKinds = kinds as string[];
+  // A value validate refuses (not a list, or one holding an empty name or a non-string) is read as no field.
+  if (isDeclarationKinds(kinds)) rule.declarationKinds = [...kinds];
   return rule;
+}
+
+/**
+ * Whether `metadata.declaration_kinds` is well formed: a list, possibly empty, of non-empty kind names.
+ * The loader reads any other value as no field, and `validateRuleFiles` refuses it, by this one test.
+ */
+export function isDeclarationKinds(v: unknown): v is string[] {
+  return Array.isArray(v) && v.every((k) => typeof k === 'string' && k !== '');
 }
 
 /**

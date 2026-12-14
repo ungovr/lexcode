@@ -19,20 +19,25 @@ rules:
     # when you interact with it).
     # Signal strength, as an Android permission request is: the script asks for the access, and the
     # request is not the use of it.
-    # Read only as an entry of an "oauthScopes" array, matched whole. Drive alone, script.external_request
-    # and gmail.send ("Send email on your behalf") are left out, as are a near-miss name and a scope URL
-    # under another key (urlFetchWhitelist, an add-on's openLinkUrlPrefixes). gmail.compose ("Manage
-    # drafts and send emails"), gmail.addons.current.action.compose (the same, "when you interact with the
-    # add-on"), gmail.insert ("Add emails into your Gmail mailbox") and gmail.labels ("See and edit your
-    # email labels") are not matched either: they are not the read scopes the declaration files list
-    # names, and rules/README.md lists them as known gaps, since a draft or a label can hold personal data.
+    # Read only as an entry of an "oauthScopes" array, matched whole, with each slash written as "/" or as
+    # JSON's escaped "\/", which a JSON parser reads as the same string. Drive alone,
+    # script.external_request and gmail.send ("Send email on your behalf") are left out, as are a near-miss
+    # name and a scope URL under another key (urlFetchWhitelist, an add-on's openLinkUrlPrefixes).
+    # gmail.compose ("Manage drafts and send emails"), gmail.addons.current.action.compose (the same, "when
+    # you interact with the add-on"), gmail.insert ("Add emails into your Gmail mailbox") and gmail.labels
+    # ("See and edit your email labels") are not matched either: they are not the read scopes the
+    # declaration files list names, and rules/README.md lists them as known gaps, since a draft or a label
+    # can hold personal data.
+    # declaration_kinds names google_apps_script_manifest: an appsscript.json that also holds
+    # "privacy_level" is an LTI tool configuration too by the list's **/*.json, and the rule reads it only
+    # as the one kind.
     patterns:
       - pattern: |
           {..., "oauthScopes": [..., $S, ...], ...}
       - focus-metavariable: $S
       - metavariable-regex:
           metavariable: $S
-          regex: ^"https://(www\.google\.com/m8/feeds|mail\.google\.com/|www\.googleapis\.com/auth/(contacts|contacts\.readonly|contacts\.other\.readonly|gmail\.readonly|gmail\.modify|gmail\.metadata|gmail\.addons\.current\.message\.(readonly|metadata|action)))"$
+          regex: ^"https:\\?/\\?/(www\.google\.com\\?/m8\\?/feeds|mail\.google\.com\\?/|www\.googleapis\.com\\?/auth\\?/(contacts|contacts\.readonly|contacts\.other\.readonly|gmail\.readonly|gmail\.modify|gmail\.metadata|gmail\.addons\.current\.message\.(readonly|metadata|action)))"$
     paths:
       include:
         - "appsscript.json"
@@ -47,6 +52,7 @@ rules:
     metadata:
       activity: processes_personal_data
       mentioned: performs
+      declaration_kinds: [google_apps_script_manifest]
       strength: signal
       definition: https://lexlint.io/activities/processes-personal-data
       provenance: ungovr-original

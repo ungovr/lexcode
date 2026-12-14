@@ -9,7 +9,9 @@
   ],
   "host_permissions": [
     "https://api.example.com/*",
-    "<all_urls>"
+    "<all_urls>",
+    "https://*/api/*",
+    "http://*/*"
   ],
   "optional_host_permissions": [
     "https://*/*"

@@ -11,6 +11,11 @@ export interface ReadRegularOptions {
    * directory. Leave it out for a path the user typed, which may be anywhere.
    */
   insideRoot?: string;
+  /**
+   * The real path of `insideRoot`, when the caller has resolved it once for many reads (a scan). Left out,
+   * it is resolved on each read.
+   */
+  insideRealRoot?: string;
   maxBytes?: number;
 }
 
@@ -39,7 +44,7 @@ function inside(child: string, parent: string): boolean {
  * following a link and without blocking, and the type is checked again on the open handle, so swapping
  * the path between the check and the read gains nothing.
  */
-function openRegular(path: string, o: ReadRegularOptions, max: number | undefined): number {
+function openRegular(path: string, o: ReadRegularOptions, max: number | undefined): { fd: number; size: number } {
   let st;
   try {
     st = lstatSync(path);
@@ -60,7 +65,7 @@ function openRegular(path: string, o: ReadRegularOptions, max: number | undefine
     let realRoot: string;
     try {
       real = realpathSync(path);
-      realRoot = realpathSync(o.insideRoot);
+      realRoot = o.insideRealRoot ?? realpathSync(o.insideRoot);
     } catch (e) {
       throw new ToolError(`cannot read ${path}: ${codeOf(e)}`);
     }
@@ -82,13 +87,13 @@ function openRegular(path: string, o: ReadRegularOptions, max: number | undefine
     if (e instanceof ToolError) throw e;
     throw new ToolError(`cannot read ${path}: ${codeOf(e)}`);
   }
-  return fd;
+  return { fd, size: st.size };
 }
 
 /** Read a declaration or configuration file as UTF-8, opened as `openRegular` opens it, refusing one over the size limit. */
 export function readRegularFile(path: string, o: ReadRegularOptions = {}): string {
   const max = o.maxBytes ?? MAX_CONFIG_BYTES;
-  const fd = openRegular(path, o, max);
+  const { fd } = openRegular(path, o, max);
   try {
     const chunks: Buffer[] = [];
     let total = 0;
@@ -113,12 +118,15 @@ export function readRegularFile(path: string, o: ReadRegularOptions = {}): strin
 
 /** The first `bytes` bytes of a file, opened as `openRegular` opens it; a file of any size may be read this way. */
 export function readRegularHead(path: string, bytes: number, o: ReadRegularOptions = {}): Uint8Array {
-  const fd = openRegular(path, o, undefined);
+  const { fd, size } = openRegular(path, o, undefined);
   try {
-    const buf = Buffer.alloc(bytes);
+    // Sized from the lstat size, never past the window; a file that grew since is read to the window's
+    // size it had, and one that shrank ends at its end. Only the bytes read are returned.
+    const want = Math.max(0, Math.min(size, bytes));
+    const buf = Buffer.allocUnsafe(want);
     let total = 0;
-    while (total < bytes) {
-      const n = readSync(fd, buf, total, bytes - total, null);
+    while (total < want) {
+      const n = readSync(fd, buf, total, want - total, null);
       if (n === 0) break;
       total += n;
     }
