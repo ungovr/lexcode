@@ -1,0 +1,34 @@
+{
+  "@context": "https://spdx.org/rdf/3.0.1/spdx-context.jsonld",
+  "@graph": [
+    {
+      "type": "ai_AIPackage",
+      "spdxId": "https://example.org/spdx/model/ranker",
+      "name": "ranker",
+      "ai_autonomyType": "yes",
+      "ai_useSensitivePersonalInformation": "no"
+    },
+    {
+      "type": "ai_AIPackage",
+      "spdxId": "https://example.org/spdx/model/summarizer",
+      "name": "summarizer",
+      "ai_useSensitivePersonalInformation": "noAssertion",
+      "ai_useSensitivePersonalInfo": "yes",
+      "useSensitivePersonalInformation": "yes"
+    },
+    {
+      "type": "dataset_DatasetPackage",
+      "spdxId": "https://example.org/spdx/dataset/weather",
+      "name": "weather-stations",
+      "dataset_hasSensitivePersonalInformation": "no",
+      "dataset_confidentialityLevel": "yes",
+      "comment": "dataset_hasSensitivePersonalInformation: yes"
+    },
+    {
+      "type": "dataset_DatasetPackage",
+      "spdxId": "https://example.org/spdx/dataset/sensor",
+      "name": "sensor-readings",
+      "dataset_hasSensitivePersonalInformation": "noAssertion"
+    }
+  ]
+}

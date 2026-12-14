@@ -172,6 +172,13 @@ permissions) listed in its `"scopes_supported"` array. `user/` and `system/`
 scopes, and `openid`, `launch` and the other identity and launch scopes, are
 not counted.
 
+### SPDX document
+
+For SPDX 3.0 documents lexcode reads `*.spdx.json`: an AI package's
+`ai_useSensitivePersonalInformation` or a dataset's
+`dataset_hasSensitivePersonalInformation` set to `"yes"`. `no` and
+`noAssertion` are not counted, and the tag-value and YAML forms are not read.
+
 ### Declaration files
 
 Some files exist to say what software does: an Android manifest, an Apple

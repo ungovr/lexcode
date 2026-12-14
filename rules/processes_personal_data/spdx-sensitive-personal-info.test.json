@@ -1,0 +1,32 @@
+{
+  "@context": "https://spdx.org/rdf/3.0.1/spdx-context.jsonld",
+  "@graph": [
+    {
+      "type": "CreationInfo",
+      "@id": "_:creationinfo",
+      "specVersion": "3.0.1",
+      "created": "2026-12-01T00:00:00Z",
+      "createdBy": ["https://example.org/spdx/agent/1"]
+    },
+    {
+      "type": "ai_AIPackage",
+      "spdxId": "https://example.org/spdx/model/triage",
+      "creationInfo": "_:creationinfo",
+      "name": "triage-classifier",
+      "software_packageVersion": "2.1.0",
+      "ai_domain": ["healthcare"],
+      "ai_autonomyType": "no",
+      "ai_useSensitivePersonalInformation": "yes",
+      "ai_safetyRiskAssessment": "medium"
+    },
+    {
+      "type": "dataset_DatasetPackage",
+      "spdxId": "https://example.org/spdx/dataset/visits",
+      "creationInfo": "_:creationinfo",
+      "name": "clinic-visits-2025",
+      "dataset_datasetType": ["structured"],
+      "dataset_hasSensitivePersonalInformation": "yes",
+      "dataset_dataCollectionProcess": "Exported from the clinic's scheduling system."
+    }
+  ]
+}

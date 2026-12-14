@@ -1884,6 +1884,46 @@ Known gaps in the SMART rules:
   declaration-only activity, which the record's `declaration_files` section
   names; no rule reads it.
 
+### SPDX document
+
+`spdx-` rules read an SPDX 3.0 document in its JSON-LD form, a `*.spdx.json`
+file. The AI profile's `useSensitivePersonalInformation` "Records if sensitive
+personal information is used during model training or could be used during the
+inference", and the Dataset profile's `hasSensitivePersonalInformation`
+"Describes if any sensitive personal information is present in the dataset"
+(the SPDX 3.0.1 model). Both take a PresenceType: `yes`, `no` or
+`noAssertion`. The 3.0.1 JSON-LD context spells the keys
+`ai_useSensitivePersonalInformation` and
+`dataset_hasSensitivePersonalInformation`, with the value a bare string.
+
+- `spdx-sensitive-personal-info`: either key with the value `"yes"`, in any
+  object of the document, as `processes_personal_data`. `no` ("Indicates
+  absence of the field") and `noAssertion` ("Makes no assertion about the
+  field") are left out.
+
+The value is a signal, though the document is the developer's own statement:
+the declaration files list names procurement and product-security law as its
+gatekeeper, and a package marked `yes` may be another party's model or dataset
+the product ships, not data the product itself processes. `"yes"` under another
+key (`ai_autonomyType`), a near-miss name (`ai_useSensitivePersonalInfo`, the
+key without its profile prefix) and a string that quotes the key are not read.
+
+Known gaps in the SPDX rules:
+
+- Only the JSON-LD form named `*.spdx.json` is read. The 3.0.1 serialization
+  page says any SPDX data "can be serialized in any of the multiple RDF
+  serialization formats" (Turtle, N-Triples, RDF/XML among them), and a
+  JSON-LD file under another name (`.jsonld`) is not read either. The
+  `*.spdx` tag-value and `*.spdx.yaml` files the declaration files list takes
+  from SPDX 2.3 are not read.
+- The value written as a full IRI
+  (`https://spdx.org/rdf/3.0.1/terms/Core/PresenceType/yes`), which the
+  context's `@vocab` typing also resolves, is not matched.
+- An AI package's training information (a hint for `trains_models`) and its
+  safety risk assessment (a hint for the declaration-only
+  `high_risk_decisions`) are named by the record's `declaration_files`
+  section; no rule reads them.
+
 ### Declaration files
 
 The record's `declaration_files` section lists the files on LexLint's activity
