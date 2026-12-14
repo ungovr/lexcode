@@ -1,0 +1,35 @@
+{
+  "manifest": {
+    "manifestVersion": "1.0",
+    "publishingInformation": {
+      "locales": {
+        "en-US": {
+          "name": "alexa::profile:name:read",
+          "description": "Asks for alexa::devices:all:address:full:read in a later version"
+        }
+      },
+      "category": "KIDS_STORIES"
+    },
+    "permissions": [
+      {
+        "name": "alexa::alerts:reminders:skill:readwrite"
+      },
+      {
+        "name": "alexa::devices:all:notifications:write"
+      },
+      {
+        "name": "alexa::devices:app:push_notifications"
+      },
+      {
+        "label": "alexa::profile:email:read"
+      }
+    ],
+    "events": {
+      "subscriptions": [
+        {
+          "name": "alexa::devices:all:geolocation:read"
+        }
+      ]
+    }
+  }
+}

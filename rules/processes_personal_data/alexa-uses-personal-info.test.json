@@ -1,0 +1,24 @@
+{
+  "manifest": {
+    "manifestVersion": "1.0",
+    "publishingInformation": {
+      "locales": {
+        "en-US": {
+          "name": "Pantry Helper",
+          "summary": "Keeps your shopping list"
+        }
+      },
+      "isAvailableWorldwide": true,
+      "category": "SHOPPING"
+    },
+    "privacyAndCompl\u0069ance": {
+      "allowsPurchases": false,
+      "usesPersonalInfo": true,
+      "isChildDirected": false,
+      "containsAds": false
+    },
+    "apis": {
+      "custom": {}
+    }
+  }
+}

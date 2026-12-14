@@ -1650,6 +1650,41 @@ Known gaps in the fastlane rules:
   read: a type used for advertising but not marked for tracking is read only
   as linked or not.
 
+### Alexa skill manifest
+
+`alexa-` rules read an Alexa skill's `skill.json` (in an ASK CLI project,
+`skill-package/skill.json`), the manifest a skill is certified and published
+from. Amazon's skill manifest schema gives the keys both rules read, under the
+top-level `"manifest"`:
+
+- `alexa-uses-personal-info`: `"usesPersonalInfo": true` in the manifest's
+  privacy answers object, as `processes_personal_data`. It is the
+  developer's answer to certification that the skill uses the customer's
+  personal information, and so evidence, as the privacy manifest's linked data
+  types are. `false` is left out.
+- `alexa-profile-permission`: a `"permissions"` entry whose `"name"` is a
+  customer profile permission (`alexa::profile:name:read`, `given_name`,
+  `email`, `mobile_number`), a device address permission (the full address,
+  or the country and postal code, which Amazon spells `alexa:devices:...` with
+  one colon) or `alexa::devices:all:geolocation:read`, as
+  `processes_personal_data`. A permission is a signal, as an Android
+  permission request is: the skill asks for the data, and the request is not
+  the use of it. Reminders, notifications and push notifications are left out.
+
+A key or permission name is read only where the schema puts it: the same text
+in a locale string, under an event subscription or in another field is not
+read. `isChildDirected` is the declaration-only `serves_minors` and has no
+rule; the record's hint names it.
+
+Known gaps in the Alexa rules:
+
+- `alexa::person_id:read` (the identifier of a recognized speaker) and the
+  Smart Properties unit and endpoint identifiers are not read.
+- A skill configured only in the developer console, with no `skill.json` in
+  the repository, is not read, and neither is a manifest under another name.
+- That a skill is a voice interface (`processes_voice`) and `allowsPurchases`
+  are not read; the record's hints name them.
+
 ### Declaration files
 
 The record's `declaration_files` section lists the files on LexLint's activity

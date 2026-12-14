@@ -126,6 +126,13 @@ For iOS apps that keep their App Privacy answers with fastlane, lexcode reads
 each marked used for tracking. A type marked not linked, and "data not
 collected", are not counted.
 
+### Alexa skill manifest
+
+For Alexa skills lexcode reads `skill.json`: whether the skill declares that
+it uses personal information (`usesPersonalInfo`), and the permissions it
+requests for the customer's name, email address, phone number, device address
+or location.
+
 ### Declaration files
 
 Some files exist to say what software does: an Android manifest, an Apple
