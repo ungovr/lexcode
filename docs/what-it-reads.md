@@ -99,6 +99,14 @@ may do: `Info.plist` (and Xcode's `<Target>-Info.plist`),
 `PrivacyInfo.xcprivacy`, `*.entitlements` and `project.pbxproj`. A binary
 plist is not read.
 
+### Android manifest
+
+For Android apps lexcode reads `AndroidManifest.xml`: a launcher activity, and
+the permissions the app requests (the microphone, the advertising ID, the
+biometric prompt, location, contacts, body sensors and health data). A
+permission the manifest removes with `tools:node="remove"` is not counted, and
+the manifest the build merges in from libraries is not read.
+
 ### Declaration files
 
 Some files exist to say what software does: an Android manifest, an Apple

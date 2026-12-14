@@ -114,6 +114,7 @@ Java, Kotlin and the JVM build files carry a prefix too:
 | Maven | `maven-<what>` | `maven-<what>.yml`, fixtures `maven-<what>.test.xml` and `.neg.test.xml`; `languages: [xml]`, and `paths.include` lists `pom.xml` and `maven-<what>.*` so the fixture is scanned |
 | Gradle (Groovy) | `gradle-<what>` | `gradle-<what>.yml`, `.test.gradle`, `.neg.test.gradle`; `languages: [generic]` over `*.gradle` |
 | Gradle (Kotlin DSL) | `gradle-kts-<what>` | `gradle-kts-<what>.yml`, `.test.gradle.kts`, `.neg.test.gradle.kts`; `languages: [kotlin]` over `*.gradle.kts` |
+| Android manifest | `android-manifest-<what>` | `android-manifest-<what>.yml`, `.test.xml`, `.neg.test.xml`; `languages: [xml]`, and `paths.include` lists `AndroidManifest.xml` and `android-manifest-<what>.*` so the fixture is scanned |
 
 PHP and Composer carry a prefix as well:
 

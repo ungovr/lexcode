@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- lexcode-expect: 0 -->
+<!-- Privacy Sandbox attribution carries no device identifier; a removed, defined, commented or quoted AD_ID requests nothing. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    package="org.example.fieldnotes.ads">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" />
+    <!-- The manifest merger drops a permission a library adds when the app marks it removed. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+    <uses-permission tools:node="remove" android:name="com.google.android.gms.permission.AD_ID" />
+    <uses-permission-sdk-23 android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="removeAll" />
+    <!-- A <permission> element defines a permission for other apps to request; it requests nothing. -->
+    <permission android:name="com.google.android.gms.permission.AD_ID" android:protectionLevel="signature" />
+    <!-- <uses-permission android:name="com.google.android.gms.permission.AD_ID" /> -->
+
+    <application
+        android:name=".FieldNotesApplication"
+        android:label="@string/app_name">
+        <meta-data
+            android:name="org.example.REQUIRED_PERMISSION"
+            android:value="com.google.android.gms.permission.AD_ID" />
+    </application>
+</manifest>

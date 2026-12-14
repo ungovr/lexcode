@@ -1,0 +1,48 @@
+rules:
+  - id: lexcode.voice.android-manifest-record-audio
+    languages: [xml]
+    severity: INFO
+    message: Requests $N in an Android app's manifest, the runtime permission the system asks the person for before the app records from the microphone, which may be processing a human voice (processes_voice).
+    # Signal strength, as the Info.plist microphone and speech description is: an app requests a permission
+    # for an API it calls, but the request is not the recording, which the code rules carry as evidence.
+    # Microphone capture is recording a voice. MODIFY_AUDIO_SETTINGS (volume and routing) and
+    # CAPTURE_AUDIO_OUTPUT (the device's own playback, granted to system apps only) are left out.
+    # The manifest merger drops an element marked tools:node="remove" (or "removeAll"), the way an app
+    # turns down a permission a library would add, so that element requests nothing and is left out.
+    # A <permission> element defines a permission for other apps to request and is not read.
+    # Attributes match in any order and beside any others; <uses-permission-sdk-23> is the request made
+    # only on Android 6 and later.
+    patterns:
+      - pattern-either:
+          - pattern: <uses-permission android:name="$N" />
+          - pattern: <uses-permission-sdk-23 android:name="$N" />
+      - pattern-not: <uses-permission tools:node="remove" />
+      - pattern-not: <uses-permission tools:node="removeAll" />
+      - pattern-not: <uses-permission-sdk-23 tools:node="remove" />
+      - pattern-not: <uses-permission-sdk-23 tools:node="removeAll" />
+      - pattern-inside: |
+          <manifest ...>
+            ...
+          </manifest>
+      - metavariable-regex:
+          metavariable: $N
+          regex: ^android\.permission\.RECORD_AUDIO$
+    paths:
+      include:
+        - "AndroidManifest.xml"
+        - "android-manifest-record-audio.*"
+      exclude:
+        - "**/example/**"
+        - "**/examples/**"
+        - "**/sample/**"
+        - "**/samples/**"
+        - "**/demo/**"
+        - "**/demos/**"
+        - "**/androidTest/**"
+    metadata:
+      activity: processes_voice
+      mentioned: performs
+      strength: signal
+      definition: https://lexlint.io/activities/processes-voice
+      provenance: ungovr-original
+      license: MIT

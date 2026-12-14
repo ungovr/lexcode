@@ -1,0 +1,49 @@
+rules:
+  - id: lexcode.tracking.android-manifest-ad-id
+    languages: [xml]
+    severity: INFO
+    message: Requests $N in an Android app's manifest, the permission an app needs to read the device's advertising ID, which may be tracking devices (tracks_devices).
+    # Signal strength, as the App Tracking Transparency description is: without the permission an app that
+    # targets Android 13 reads the advertising ID as zeros, but a request is not a read. Google Play
+    # services' AD_ID and the Privacy Sandbox's ACCESS_ADSERVICES_AD_ID each give the ID.
+    # ACCESS_ADSERVICES_ATTRIBUTION (Privacy Sandbox attribution reporting) carries no device identifier
+    # and is left out, as SKAdNetwork attribution is on iOS.
+    # The manifest merger drops an element marked tools:node="remove" (or "removeAll"), the way an app
+    # turns down a permission a library would add, so that element requests nothing and is left out.
+    # A <permission> element defines a permission for other apps to request and is not read.
+    # Attributes match in any order and beside any others; <uses-permission-sdk-23> is the request made
+    # only on Android 6 and later.
+    patterns:
+      - pattern-either:
+          - pattern: <uses-permission android:name="$N" />
+          - pattern: <uses-permission-sdk-23 android:name="$N" />
+      - pattern-not: <uses-permission tools:node="remove" />
+      - pattern-not: <uses-permission tools:node="removeAll" />
+      - pattern-not: <uses-permission-sdk-23 tools:node="remove" />
+      - pattern-not: <uses-permission-sdk-23 tools:node="removeAll" />
+      - pattern-inside: |
+          <manifest ...>
+            ...
+          </manifest>
+      - metavariable-regex:
+          metavariable: $N
+          regex: ^(com\.google\.android\.gms\.permission\.AD_ID|android\.permission\.ACCESS_ADSERVICES_AD_ID)$
+    paths:
+      include:
+        - "AndroidManifest.xml"
+        - "android-manifest-ad-id.*"
+      exclude:
+        - "**/example/**"
+        - "**/examples/**"
+        - "**/sample/**"
+        - "**/samples/**"
+        - "**/demo/**"
+        - "**/demos/**"
+        - "**/androidTest/**"
+    metadata:
+      activity: tracks_devices
+      mentioned: performs
+      strength: signal
+      definition: https://lexlint.io/activities/tracks-devices
+      provenance: ungovr-original
+      license: MIT

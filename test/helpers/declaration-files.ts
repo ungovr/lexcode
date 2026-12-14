@@ -60,7 +60,18 @@ export const EXPECTED_SECTION: DeclarationSection[] = [
     name: 'Android manifest',
     read: 'keys',
     hints: hints('android_manifest', ['ships_mobile_app', 'processes_voice', 'records_calls', 'tracks_devices', 'processes_biometrics', 'processes_personal_data']),
-    files: [{ path: 'app/src/main/AndroidManifest.xml', read_by: ['lexcode.mobile.android-manifest-launcher'] }],
+    files: [
+      {
+        path: 'app/src/main/AndroidManifest.xml',
+        read_by: [
+          'lexcode.biometric.android-manifest-biometric',
+          'lexcode.mobile.android-manifest-launcher',
+          'lexcode.personal.android-manifest-personal-data',
+          'lexcode.tracking.android-manifest-ad-id',
+          'lexcode.voice.android-manifest-record-audio',
+        ],
+      },
+    ],
   },
   {
     kind: 'browser_extension_manifest',

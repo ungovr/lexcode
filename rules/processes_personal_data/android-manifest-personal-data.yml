@@ -1,0 +1,51 @@
+rules:
+  - id: lexcode.personal.android-manifest-personal-data
+    languages: [xml]
+    severity: INFO
+    message: Requests $N in an Android app's manifest, the permission the system asks the person for before the app reads their location, contacts, body sensors or health data, which may be processing personal data (processes_personal_data).
+    # Signal strength, as the Info.plist location, contacts and health descriptions are: an app requests a
+    # permission for an API it calls, but the request is not the read. Fine, coarse and background
+    # location, the contacts, the body sensors and every Health Connect read or write permission
+    # (android.permission.health.READ_* and WRITE_*) are each information about an identifiable person.
+    # CAMERA, READ_EXTERNAL_STORAGE, READ_CALENDAR and ACTIVITY_RECOGNITION are left out, as the iOS rule
+    # leaves out the camera, photos, calendars and motion: a photo, a stored file, an event or a step
+    # count is not, by the permission alone, information about a person.
+    # The manifest merger drops an element marked tools:node="remove" (or "removeAll"), the way an app
+    # turns down a permission a library would add, so that element requests nothing and is left out.
+    # A <permission> element defines a permission for other apps to request and is not read.
+    # Attributes match in any order and beside any others; <uses-permission-sdk-23> is the request made
+    # only on Android 6 and later.
+    patterns:
+      - pattern-either:
+          - pattern: <uses-permission android:name="$N" />
+          - pattern: <uses-permission-sdk-23 android:name="$N" />
+      - pattern-not: <uses-permission tools:node="remove" />
+      - pattern-not: <uses-permission tools:node="removeAll" />
+      - pattern-not: <uses-permission-sdk-23 tools:node="remove" />
+      - pattern-not: <uses-permission-sdk-23 tools:node="removeAll" />
+      - pattern-inside: |
+          <manifest ...>
+            ...
+          </manifest>
+      - metavariable-regex:
+          metavariable: $N
+          regex: ^android\.permission\.(ACCESS_(FINE|COARSE|BACKGROUND)_LOCATION|READ_CONTACTS|BODY_SENSORS(_BACKGROUND)?|health\.(READ|WRITE)_[A-Z0-9_]+)$
+    paths:
+      include:
+        - "AndroidManifest.xml"
+        - "android-manifest-personal-data.*"
+      exclude:
+        - "**/example/**"
+        - "**/examples/**"
+        - "**/sample/**"
+        - "**/samples/**"
+        - "**/demo/**"
+        - "**/demos/**"
+        - "**/androidTest/**"
+    metadata:
+      activity: processes_personal_data
+      mentioned: performs
+      strength: signal
+      definition: https://lexlint.io/activities/processes-personal-data
+      provenance: ungovr-original
+      license: MIT

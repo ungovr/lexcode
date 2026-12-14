@@ -1492,6 +1492,53 @@ Known gaps in the configuration rules:
   strings can match as the app's. Of the Apple dependency folders, only `Pods/`
   and `Carthage/` are skipped.
 
+### Android manifest
+
+`android-manifest-` rules read an `AndroidManifest.xml` as XML.
+`android-manifest-launcher` reads a launcher activity as `ships_mobile_app`.
+Four rules read the permissions the app requests, in a `<uses-permission>` or
+`<uses-permission-sdk-23>` element:
+
+- `android-manifest-record-audio`: `RECORD_AUDIO`, as `processes_voice`.
+  `MODIFY_AUDIO_SETTINGS` and `CAPTURE_AUDIO_OUTPUT` are left out.
+- `android-manifest-ad-id`: Google Play services' `AD_ID` and the Privacy
+  Sandbox's `ACCESS_ADSERVICES_AD_ID`, the advertising ID, as `tracks_devices`.
+  `ACCESS_ADSERVICES_ATTRIBUTION` carries no device identifier and is left out,
+  as SKAdNetwork attribution is on iOS.
+- `android-manifest-biometric`: `USE_BIOMETRIC` and `USE_FINGERPRINT`, the
+  device biometric prompt, as `processes_biometrics`. `CAMERA` is left out.
+- `android-manifest-personal-data`: fine, coarse and background location,
+  `READ_CONTACTS`, the body sensors and every Health Connect read or write
+  permission (`android.permission.health.READ_*` and `WRITE_*`), as
+  `processes_personal_data`. `CAMERA`, `READ_EXTERNAL_STORAGE`, `READ_CALENDAR`
+  and `ACTIVITY_RECOGNITION` are left out, as the Info.plist rule leaves out the
+  camera, photos, calendars and motion.
+
+A permission request is a signal, as a usage description is: it shows that the
+app asks for an API, not that it calls it, and the code rules carry the
+evidence. The launcher activity stays evidence, because an app with one is a
+mobile app. An element marked `tools:node="remove"` or `"removeAll"` is the app
+turning down a permission a library would add (Now in Android removes `AD_ID`
+this way), so it requests nothing and no rule matches it. A `<permission>`
+element defines a permission for other apps to request and is not read either.
+The engine matches the attributes in any order and beside any others
+(`android:maxSdkVersion`, `tools:ignore`).
+
+Known gaps in the Android manifest rules:
+
+- `tools:node="remove"` is honored only on the same element. A removal in the
+  app's manifest does not cancel a request for the same permission in another
+  manifest the scan reads, a library module's or a build type's
+  (`src/debug/AndroidManifest.xml`).
+- The merged manifest is not read. A library adds its own permissions at build
+  time, with no line in the app's tree: Now in Android's manifest notes that
+  Firebase adds `AD_ID` and the Privacy Sandbox permissions, and an app that
+  does not remove them requests them unseen.
+- `SEND_SMS` (`sends_automated_texts`) and `CALL_PHONE`
+  (`places_automated_calls`) have no rule. Neither id is in the registry
+  snapshot this rule set pins (1.15); both wait for the snapshot to move
+  (#15346).
+
 ### Declaration files
 
 The record's `declaration_files` section lists the files on LexLint's activity
