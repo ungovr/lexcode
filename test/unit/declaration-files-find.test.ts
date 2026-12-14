@@ -122,22 +122,28 @@ describe('findDeclarationFiles on its own trees', () => {
     });
   });
 
-  it('a bundled rule that reads every file of an extension and can be handed another kind\'s file lists its declaration_kinds', () => {
+  it('a bundled rule that reads every file of an extension, or a file name two kinds share, and can be handed another kind\'s file lists its declaration_kinds', () => {
     const kinds = rs.declarationList?.kinds ?? [];
     expect(kinds.length).toBeGreaterThan(0);
     const known = new Set(kinds.map((k) => k.kind));
     // One path per pattern, with each wildcard filled in: what a file of the kind is called.
     const samples = kinds.flatMap((k) => k.patterns.map((p) => ({ kind: k.kind, last: p.split('/').pop() as string, path: p.replace(/^\*\*\//, '').replace(/\*\*\//g, '').replace(/\*/g, 'x') })));
+    // A literal file name more than one kind's patterns give (manifest.json: a browser extension and a Slack app).
+    const kindsOf = new Map<string, Set<string>>();
+    for (const s of samples) if (!/[*?[\]{}]/.test(s.last)) kindsOf.set(s.last, (kindsOf.get(s.last) ?? new Set()).add(s.kind));
+    const shared = [...kindsOf].filter(([, ks]) => ks.size > 1).map(([name]) => name);
+    expect(shared).toEqual(['manifest.json']);
     const bare = /^(\*\*\/)?(\*\.[^*?/[\]{}]+)$/;
     const covered: string[] = [];
     const missing: string[] = [];
     for (const r of rs.rules) {
       for (const k of r.declarationKinds ?? []) expect(known.has(k), `${r.id} lists ${k}`).toBe(true);
+      if ((r.include ?? []).length === 0) continue;
       const exts = (r.include ?? []).map((p) => bare.exec(p)?.[2]).filter((x): x is string => x !== undefined);
-      if (exts.length === 0) continue;
       const named = new Set(readersOf([r], samples.map((s) => s.path)).keys());
-      // A kind whose own pattern is the rule's extension pattern (*.entitlements) is that rule's kind already.
-      const others = samples.filter((s) => named.has(s.path) && !exts.includes(s.last));
+      // A kind whose own pattern is the rule's extension pattern (*.entitlements) is that rule's kind already;
+      // a file name two kinds share is never one kind's alone.
+      const others = samples.filter((s) => named.has(s.path) && ((exts.length > 0 && !exts.includes(s.last)) || shared.includes(s.last)));
       if (others.length === 0) continue;
       covered.push(r.id);
       if (r.declarationKinds === undefined) missing.push(`${r.id}: ${others.map((s) => `${s.kind} (${s.path})`).join(', ')}`);
@@ -148,6 +154,7 @@ describe('findDeclarationFiles on its own trees', () => {
       'lexcode.chat.live-chat-script-tag',
       'lexcode.distribute.msbuild-desktop-installer',
       'lexcode.personal.lti-privacy-level',
+      'lexcode.personal.webext-personal-data',
       'lexcode.personal.xcprivacy-linked-data',
       'lexcode.tracking.xcprivacy-tracking',
       'lexcode.tracking.xcprivacy-tracking-domains',

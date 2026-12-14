@@ -1685,6 +1685,43 @@ Known gaps in the Alexa rules:
 - That a skill is a voice interface (`processes_voice`) and `allowsPurchases`
   are not read; the record's hints name them.
 
+### Browser extension manifest
+
+`webext-` rules read a browser extension's `manifest.json`, for Chrome,
+Firefox and the other browsers that take the same format. Chrome's manifest
+reference and MDN's `permissions` page give the keys: `"permissions"`, an array
+of API permission names at the top of the file, and host access as match
+patterns, under `"host_permissions"` in Manifest V3 and in `"permissions"`
+itself in Manifest V2. A Slack app manifest and a web app manifest are also
+named `manifest.json`, so the rule lists `declaration_kinds:
+[browser_extension_manifest]` and reads a key only in the top-level object that
+also holds `"manifest_version"`, which every extension manifest carries and
+neither of the others does.
+
+- `webext-personal-data`: `history` or `cookies` in `"permissions"`, or
+  access to every site (`<all_urls>`, which matches any URL of a permitted
+  scheme, or a `*` host: `*://*/*`, `https://*/*`, `http://*/*`) in
+  `"host_permissions"` or `"permissions"`, as `processes_personal_data`.
+  `storage`, `activeTab` (the current tab, granted on the person's own click)
+  and a single named host are left out.
+
+A permission is a signal, as an Android permission request is: the extension
+asks for the access, and the request is not the use of it. The same strings
+under another key (a content script's `"matches"`, a web-accessible resource),
+in a nested object or in a web app manifest are not read.
+
+Known gaps in the browser extension rule:
+
+- `"optional_permissions"` and `"optional_host_permissions"`, asked for while
+  the extension runs, are not read, and neither is `tabs` (the URL and title of
+  every tab) or `webRequest`.
+- Access to every site through a content script's `"matches"` alone is not
+  read: it is a hint for `aggregates_content` and `crawls_web`, which the
+  record names.
+- A manifest generated at build time (by a bundler plugin from a
+  `manifest.ts`) is read only where the generated `manifest.json` is kept in
+  the repository.
+
 ### Declaration files
 
 The record's `declaration_files` section lists the files on LexLint's activity

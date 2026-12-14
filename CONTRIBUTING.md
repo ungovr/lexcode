@@ -56,8 +56,10 @@ A rule whose `paths.include` reads every file of a format (`*.json`,
 `*.html`) lists the declaration file kinds it reads as declarations in
 `metadata.declaration_kinds` (`[lti_tool_configuration]`), and is named in a
 file's `read_by` only under those kinds; an empty list (`[]`) is a rule that
-reads no declaration as one. `test/unit/declaration-files-find.test.ts` fails
-when such a rule can be handed another kind's file and lists none.
+reads no declaration as one. So does a rule whose `paths.include` names a file
+name two kinds share (`manifest.json`, a browser extension's and a Slack
+app's). `test/unit/declaration-files-find.test.ts` fails when such a rule can
+be handed another kind's file and lists none.
 
 ## Adding a package to the component map
 
@@ -147,6 +149,7 @@ C# and the MSBuild files carry a prefix as well:
 | Windows package manifest | `appx-<what>` | `appx-<what>.yml`, `.test.appxmanifest`, `.neg.test.appxmanifest`; `languages: [generic]`, and `paths.include` lists `Package.appxmanifest` and `appx-<what>.*` so the fixture is scanned |
 | LTI tool configuration (Canvas JSON) | `lti-<what>` | `lti-<what>.yml`, fixtures `lti-<what>.test.json` and `.neg.test.json`, each with its `.expect` file; `languages: [json]`, and `paths.include` lists `*.json`, since the configuration has no file name of its own, and `lti-<what>.*` |
 | Alexa skill manifest | `alexa-<what>` | `alexa-<what>.yml`, fixtures `alexa-<what>.test.json` and `.neg.test.json`, each with its `.expect` file; `languages: [json]`, and `paths.include` lists `skill.json` and `alexa-<what>.*` so the fixture is scanned |
+| Browser extension manifest | `webext-<what>` | `webext-<what>.yml`, fixtures `webext-<what>.test.json` and `.neg.test.json`, each with its `.expect` file, and a middle word for another form (`.test.mv2.json`) or a look-alike file (`.neg.test.pwa.json`); `languages: [json]`, `paths.include` lists `manifest.json` and `webext-<what>.*`, and `metadata.declaration_kinds` is `[browser_extension_manifest]`, since a Slack app manifest and a web app manifest share the file name |
 
 A C# rule is `lexcode.<activity-short>.cs-<what>` and an MSBuild rule is
 `lexcode.<activity-short>.msbuild-<what>`. A C# rule names a library API or a

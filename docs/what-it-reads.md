@@ -133,6 +133,14 @@ it uses personal information (`usesPersonalInfo`), and the permissions it
 requests for the customer's name, email address, phone number, device address
 or location.
 
+### Browser extension manifest
+
+For browser extensions lexcode reads the `manifest.json` that holds
+`"manifest_version"`: the `history` and `cookies` permissions, and access to
+every site (`<all_urls>` or a `*` host) under `"host_permissions"`, or under
+`"permissions"` in a Manifest V2 extension. A web app manifest, also named
+`manifest.json`, is not read.
+
 ### Declaration files
 
 Some files exist to say what software does: an Android manifest, an Apple

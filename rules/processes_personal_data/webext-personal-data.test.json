@@ -1,0 +1,21 @@
+{
+  "name": "Reading list",
+  "version": "2.1.0",
+  "permissions": [
+    "storage",
+    "history",
+    "activeTab",
+    "cookies"
+  ],
+  "host_permissions": [
+    "https://api.example.com/*",
+    "<all_urls>"
+  ],
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "manifest_version": 3
+}

@@ -1,0 +1,18 @@
+{
+  "_metadata": {
+    "major_version": 1,
+    "minor_version": 1
+  },
+  "display_information": {
+    "name": "Standup bot"
+  },
+  "oauth_config": {
+    "scopes": {
+      "bot": ["chat:write", "history", "cookies"]
+    }
+  },
+  "settings": {
+    "permissions": ["history", "cookies"],
+    "host_permissions": ["<all_urls>", "*://*/*"]
+  }
+}

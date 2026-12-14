@@ -78,7 +78,7 @@ export const EXPECTED_SECTION: DeclarationSection[] = [
     name: 'Browser extension manifest',
     read: 'keys',
     hints: hints('browser_extension_manifest', ['processes_personal_data', 'aggregates_content', 'crawls_web']),
-    files: [{ path: 'ext/manifest.json', read_by: [], note: NOT_READ }],
+    files: [{ path: 'ext/manifest.json', read_by: ['lexcode.personal.webext-personal-data'] }],
   },
   {
     kind: 'privacy_policy',
