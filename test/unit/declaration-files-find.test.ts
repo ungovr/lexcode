@@ -345,6 +345,20 @@ describe('readersOf', () => {
     expect([...got.keys()].sort()).toEqual(['.drone.yml', '.woodpecker/build.yml', 'ci/.drone.yml', 'docs/.drone.yml/a.yml', 'x/.woodpecker/build.yml']);
   });
 
+  it('tests an include\'s directory runs against the path the engine is handed, under its root link (scan-root/openapi.yaml takes openapi.yaml) (#15374)', () => {
+    // The engine is handed `scan-root/<path>` (ROOT_LINK), and `scan-root/*.yml` takes a root-level file
+    // (opengrep 1.33.1, measured 2026-12-14).
+    const rules = [
+      rule('root.link', { languages: ['yaml'], include: ['scan-root/openapi.yaml'] }),
+      rule('root.link.docs', { languages: ['yaml'], include: ['scan-root/docs/*.yml'] }),
+    ];
+    const got = readersOf(rules, ['openapi.yaml', 'docs/a.yml', 'x/docs/a.yml', 'a.yml']);
+    expect(got.get('openapi.yaml')).toEqual(['root.link']);
+    expect(got.get('docs/a.yml')).toEqual(['root.link.docs']);
+    expect(got.has('x/docs/a.yml')).toBe(false);
+    expect(got.has('a.yml')).toBe(false);
+  });
+
   it('keeps an include with no literal directory part as before: named for a file of its name anywhere (#15374)', () => {
     const rules = [
       rule('bare', { languages: ['yaml'], include: ['*.yml'] }),

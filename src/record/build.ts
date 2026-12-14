@@ -1,4 +1,4 @@
-import { posix } from 'node:path';
+import { isAbsolute, posix } from 'node:path';
 import { classOf } from '../rules/load.js';
 import { ENGINE_TIMEOUT_SECONDS, ROOT_LINK } from '../engine/run.js';
 import { COPIED_WHOLE_EXTENSIONS } from '../scope/extract.js';
@@ -389,10 +389,12 @@ function includeDirectoryRuns(pattern: string): string[][] {
 /**
  * For an include with a pattern that names a literal directory (`.github/workflows/*.yml`), a test of a path
  * against each pattern on its own (#15374): the pattern's last segment over one of the path's segments, as
- * `includeSegmentTest` has it, and each of its literal directory runs among the path's directories, compared
- * exact-case. The engine hands `.github/workflows/*.yml` a file under `.github/workflows/` at any depth and not
- * one under `.GitHub/Workflows/` or `workflows/` alone (opengrep 1.33.1, measured 2026-12-14), so the test is
- * still looser than the engine's, never tighter. Undefined when no pattern names a literal directory, or when a
+ * `includeSegmentTest` has it, and each of its literal directory runs among the directories of the path the
+ * engine is handed, compared exact-case. A relative path is handed as `<ROOT_LINK>/<path>`, so the link's name
+ * counts as its first directory: `scan-root/*.yml` takes a root-level file. The engine hands
+ * `.github/workflows/*.yml` a file under `.github/workflows/` at any depth and not one under
+ * `.GitHub/Workflows/` or `workflows/` alone (opengrep 1.33.1, measured 2026-12-14), so the test is still
+ * looser than the engine's, never tighter. Undefined when no pattern names a literal directory, or when a
  * pattern is one `includeSegmentTest` cannot read: the reach `ruleReach` gives is then the whole answer.
  */
 function includeDirectoryTest(patterns: string[]): ((path: string) => boolean) | undefined {
@@ -407,7 +409,8 @@ function includeDirectoryTest(patterns: string[]): ((path: string) => boolean) |
     // As in `ruleReach`, a backslash also splits: a run of literal names holds no backslash, so this only
     // adds directories.
     const segments = path.includes('\\') ? [...path.split('/'), ...path.split(/[\\/]/)] : path.split('/');
-    const dirs = path.split(/[\\/]/).slice(0, -1);
+    const handedAs = isAbsolute(path) ? path : `${ROOT_LINK}/${path}`;
+    const dirs = handedAs.split(/[\\/]/).slice(0, -1);
     return each.some((e) => segments.some(e.segment) && e.runs.every((run) => holdsRun(dirs, run)));
   };
 }
