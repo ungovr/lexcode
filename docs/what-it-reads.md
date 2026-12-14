@@ -104,14 +104,15 @@ plist is not read.
 For Android apps lexcode reads `AndroidManifest.xml`: a launcher activity, and
 the permissions the app requests (the microphone, the advertising ID, the
 biometric prompt, location, contacts, body sensors and health data). A
-permission the manifest removes with `tools:node="remove"` is not counted, and
-the manifest the build merges in from libraries is not read.
+permission the manifest removes with the `tools:` prefix
+(`tools:node="remove"` or `"removeAll"`) is not counted, and the manifest the
+build merges in from libraries is not read.
 
 ### Windows package manifest
 
 For packaged Windows apps lexcode reads, as text, `Package.appxmanifest`: the
 microphone and location device capabilities and the contacts capability the app
-declares. A capability inside an XML comment is not counted.
+declares. A capability inside an XML comment or a CDATA section is not counted.
 
 ### LTI tool configuration
 
@@ -137,9 +138,9 @@ or location.
 
 For browser extensions lexcode reads the `manifest.json` that holds
 `"manifest_version"`: the `history` and `cookies` permissions, and access to
-every site (`<all_urls>` or a `*` host) under `"host_permissions"`, or under
-`"permissions"` in a Manifest V2 extension. A web app manifest, also named
-`manifest.json`, is not read.
+every site (`<all_urls>`, or a `*` host with any path) under
+`"host_permissions"` or `"permissions"`, under any manifest version. A web app
+manifest, also named `manifest.json`, is not read.
 
 ### Slack app manifest
 
@@ -231,13 +232,13 @@ name in any case.
 | ads.txt and app-ads.txt | `**/ads.txt`, `**/app-ads.txt` |  |
 | publiccode.yml | `**/publiccode.yml` |  |
 
-A name in the last column is shared with files that declare nothing (a web
-app's `manifest.json` holds no `manifest_version`), so for a path one of those
-patterns matches, lexcode reads the file's first 64 KB (65,536 bytes) and lists
-it only when the literal is there. Because the LTI tool configuration's pattern
-is `**/*.json`, that means every `.json` file in scope has its first 64 KB read
-for the section. No other file is opened for it; the rules read files as they
-always do.
+A kind with a literal in the last column is shared with files that declare
+nothing (a web app's `manifest.json` holds no `manifest_version`), so for a path
+one of those patterns matches, lexcode reads the file's first 64 KB (65,536
+bytes) and lists it only when the literal is there. Because the LTI tool
+configuration's pattern is `**/*.json`, that means every `.json` file in scope
+has its first 64 KB read for the section. No other file is opened for it; the
+rules read files as they always do.
 
 `read_by` names the rules the file can be handed to: by language, by the
 rule's `paths.include` and by a `paths.exclude` that names a directory. It is

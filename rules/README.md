@@ -1527,6 +1527,13 @@ The engine matches the attributes in any order and beside any others
 
 Known gaps in the Android manifest rules:
 
+- The removal is read only with the literal `tools:` prefix. A manifest that
+  binds the tools namespace to another prefix and removes a permission with
+  `t:node="remove"` or `t:node="removeAll"` still gives a signal.
+- A `<uses-permission>` nested inside `<application>`, rather than directly in
+  `<manifest>`, still matches.
+- A vendored manifest (`third_party/.../AndroidManifest.xml`) is read as the
+  app's own.
 - `tools:node="remove"` is honored only on the same element. A removal in the
   app's manifest does not cancel a request for the same permission in another
   manifest the scan reads, a library module's or a build type's
@@ -1605,12 +1612,16 @@ the key is not read.
 
 Known gaps in the LTI rule:
 
+- The rule reads any `.json` whose `"extensions"` entries carry a
+  `"privacy_level"`, without checking that the file is otherwise an LTI tool
+  configuration.
 - Canvas's LTI 1.1 tool record, with `"privacy_level"` at the top level (as in
   Canvas's own import fixtures), is not read, and neither is the XML
   configuration of an LTI 1.1 tool, which no source read describes.
 - A configuration that names `"privacy_level"` only past about 1 MB loses the
-  match with no notice in the rule (the whole-file check's reach, "A known gap:
-  a file over 1 MB").
+  match (the whole-file check's reach, "A known gap: a file over 1 MB"). The
+  scan's large-file notice fires for any `.json` over 1 MB, since this rule
+  reads every one.
 - The tool's `"scopes"` (the names and roles service, the grade services) are
   not read. A scope that writes scores is a hint for `education_decisions`,
   which code cannot show.
@@ -1638,11 +1649,20 @@ which hold `DATA_LINKED_TO_YOU` or `DATA_NOT_LINKED_TO_YOU` and may hold
 The answers are evidence, as the privacy manifest's linked data types and
 `NSPrivacyTracking` are: they are the developer's own statement to the App
 Store about what the app collects, not a request for access. A value is read
-only in an entry's `"data_protections"` array beside a `"category"`; the same
-value under `"purposes"` or another key, or as a bare string, is not read.
+only in an entry's `"data_protections"` array beside a `"category"`, and only
+in an entry that is a direct element of the root array, where fastlane reads
+the answers; the same value under `"purposes"` or another key, as a bare
+string, or in an object nested inside an entry, is not read. The rules read
+`app_privacy_details.json` in any directory, while the declaration files list
+names it only under `fastlane/`, so a copy elsewhere can give a match without
+a `declaration_files` entry. A fixture pairs `DATA_USED_TO_TRACK_YOU` with
+`DATA_NOT_LINKED_TO_YOU`, a robustness case fastlane's own example does not
+show.
 
 Known gaps in the fastlane rules:
 
+- A root array that holds an array, which fastlane never writes, is read as
+  holding no answers.
 - A file written under another name (the action's `json_path` option reads it
   from anywhere) is not read, and neither is the answer set kept only in App
   Store Connect.
@@ -1658,18 +1678,22 @@ from. Amazon's skill manifest schema gives the keys both rules read, under the
 top-level `"manifest"`:
 
 - `alexa-uses-personal-info`: `"usesPersonalInfo": true` in the manifest's
-  privacy answers object, as `processes_personal_data`. It is the
+  privacy answers object, and only there (the key in another object of the
+  manifest is not read), as
+  `processes_personal_data`. It is the
   developer's answer to certification that the skill uses the customer's
   personal information, and so evidence, as the privacy manifest's linked data
   types are. `false` is left out.
 - `alexa-profile-permission`: a `"permissions"` entry whose `"name"` is a
   customer profile permission (`alexa::profile:name:read`, `given_name`,
-  `email`, `mobile_number`), a device address permission (the full address,
-  or the country and postal code, which Amazon spells `alexa:devices:...` with
-  one colon) or `alexa::devices:all:geolocation:read`, as
-  `processes_personal_data`. A permission is a signal, as an Android
-  permission request is: the skill asks for the data, and the request is not
-  the use of it. Reminders, notifications and push notifications are left out.
+  `email`, `mobile_number`), a device address permission (the full address, or
+  the country and postal code, which Amazon spells `alexa:devices:...` with one
+  colon, and which is read with one colon or two) or
+  `alexa::devices:all:geolocation:read`, as `processes_personal_data`. Every
+  other name is read only with two colons. A permission is a signal, as an
+  Android permission request is: the skill asks for the data, and the request is
+  not the use of it. Reminders, notifications and push notifications are left
+  out.
 
 A key or permission name is read only where the schema puts it: the same text
 in a locale string, under an event subscription or in another field is not
@@ -1692,16 +1716,21 @@ Firefox and the other browsers that take the same format. Chrome's manifest
 reference and MDN's `permissions` page give the keys: `"permissions"`, an array
 of API permission names at the top of the file, and host access as match
 patterns, under `"host_permissions"` in Manifest V3 and in `"permissions"`
-itself in Manifest V2. A Slack app manifest and a web app manifest are also
-named `manifest.json`, so the rule lists `declaration_kinds:
-[browser_extension_manifest]` and reads a key only in the top-level object that
-also holds `"manifest_version"`, which every extension manifest carries and
-neither of the others does.
+itself in Manifest V2; the rule reads host patterns in either key under any
+manifest version. A Slack app manifest and a web app manifest are also named
+`manifest.json`, so the rule lists `declaration_kinds:
+[browser_extension_manifest]` and reads a key only in an object that holds
+`"manifest_version"`, which every extension manifest carries and neither of the
+others does.
 
 - `webext-personal-data`: `history` or `cookies` in `"permissions"`, or
   access to every site (`<all_urls>`, which matches any URL of a permitted
-  scheme, or a `*` host: `*://*/*`, `https://*/*`, `http://*/*`) in
+  scheme, or a `*` host with any path: `*://*/*`, `https://*/*`,
+  `http://*/*`, `https://*/api/*`, since Chrome's match patterns page says
+  that for host permissions "the path is required but ignored") in
   `"host_permissions"` or `"permissions"`, as `processes_personal_data`.
+  `cookies` carries no install warning in Chrome's permissions list, and
+  reaches only the hosts the manifest also grants.
   `storage`, `activeTab` (the current tab, granted on the person's own click)
   and a single named host are left out.
 
@@ -1712,6 +1741,9 @@ in a nested object or in a web app manifest are not read.
 
 Known gaps in the browser extension rule:
 
+- The object holding `"manifest_version"` may sit at any depth, so a
+  look-alike nested in another JSON file, with `"manifest_version"` and a
+  `"permissions"` array, is read as a manifest.
 - `"optional_permissions"` and `"optional_host_permissions"`, asked for while
   the extension runs, are not read, and neither is `tabs` (the URL and title of
   every tab) or `webRequest`.
@@ -1752,11 +1784,11 @@ same scope under an event subscription, a redirect URL or a top-level
 
 Known gaps in the Slack rules:
 
-- A manifest kept as YAML (`manifest.yml`, the form Slack's own examples use),
-  or under another name, is not read, and neither is an app configured only on
-  Slack's app settings pages.
-- A Slack CLI project's `manifest.ts` or `manifest.json` written at deploy time
-  is read only where the JSON file is kept in the repository.
+- A manifest kept as YAML (`manifest.yml` or `manifest.yaml`), or under
+  another name, is not read, and neither is an app configured only on Slack's
+  app settings pages.
+- A Slack CLI project's `manifest.ts` is not read, and a generated
+  `manifest.json` is read only when it is kept in the repository.
 - `chat:write` with a bot user is a hint for `automated_outreach`, which the
   record names; it is not read.
 
@@ -1788,8 +1820,12 @@ closing quote, and a line commented out with `#` are not read.
 Known gaps in the Shopify rules:
 
 - The table written as a dotted key (`access_scopes.scopes = "..."`) or an
-  inline table, a header with spaces inside its brackets, and a multi-line
+  inline table, a header with spaces inside its brackets, a quoted key
+  (`"scopes" = ...`), a basic string with an escaped quote, and a multi-line
   string are not read.
+- The rule reads lines, not TOML: a scope inside a multi-line string whose
+  lines look like the table is read.
+- A very large file gives a file error, and no match.
 - `optional_scopes`, the scopes an app may request after installation, are not
   read, and neither are the `unauthenticated_` scopes.
 - `read_draft_orders` and `write_draft_orders` (the `DraftOrder` object) are
@@ -1811,7 +1847,7 @@ Known gaps in the Shopify rules:
 `appsscript.json`. Google's manifest structure reference gives the key:
 `"oauthScopes"` is an array of strings, the authorization scopes the script
 project uses. A scope is read only as an entry of an `"oauthScopes"` array, and
-matched whole.
+matched whole, with each slash written as `/` or as JSON's escaped `\/`.
 
 - `apps-script-scopes`: the contacts scopes (`https://www.google.com/m8/feeds`,
   and `contacts`, `contacts.readonly` and `contacts.other.readonly` under
@@ -1829,6 +1865,7 @@ are not read.
 
 Known gaps in the Apps Script rules:
 
+- `https://mail.google.com` written without its closing slash is not matched.
 - For a project that names no `"oauthScopes"`, Apps Script "automatically
   determines required scopes by scanning the code for function calls"
   (Google's Apps Script scopes page); those scopes are not read.
@@ -1875,6 +1912,8 @@ are not read.
 
 Known gaps in the SMART rules:
 
+- `"scopes_supported"` is read at any depth, not only at the top of the
+  document.
 - `user/` scopes ("access to specific data that a user can access") and
   `system/` scopes ("data that a client system is directly authorized to
   access") are not matched. The data either reaches can be about patients.
@@ -1884,8 +1923,6 @@ Known gaps in the SMART rules:
   describes it as "support for patient-level scopes (e.g.,
   `patient/Observation.rs`)", and `scopes_supported` is only RECOMMENDED, so a
   server can offer patient-level scopes without listing them.
-- A scope written with a JSON-escaped slash (`"patient\/*.read"`, which PHP's
-  `json_encode` emits by default) is missed.
 - A `]` inside an earlier scope's query suffix ends the array early, so the
   scopes after it are lost.
 - The file being present is a hint for `handles_health_records`, a
@@ -1897,9 +1934,13 @@ Known gaps in the SMART rules:
 `spdx-` rules read an SPDX 3.0 document in its JSON-LD form, in a file named
 `*.spdx.json`. That name is SPDX 2.3's "suggested naming convention" for JSON
 (SPDX 2.3.1, conformance section 4.4), applied here to 3.0 JSON-LD; the 3.0.1
-serializations page names no file extension. The AI profile's `useSensitivePersonalInformation` "Records if sensitive
-personal information is used during model training or could be used during the
-inference", and the Dataset profile's `hasSensitivePersonalInformation`
+serializations page names no file extension for documents. A `*.spdx.json` is
+also a `.json` the LTI tool configuration kind's pattern takes, so the rule
+lists `declaration_kinds: [spdx_document]`, and the record names it only for a
+file listed as an SPDX document. The AI profile's
+`useSensitivePersonalInformation` "Records if sensitive personal information
+is used during model training or could be used during the inference", and the
+Dataset profile's `hasSensitivePersonalInformation`
 "Describes if any sensitive personal information is present in the dataset"
 (the SPDX 3.0.1 model). Both take a PresenceType: `yes`, `no` or
 `noAssertion`. The 3.0.1 JSON-LD context spells the keys
@@ -1937,8 +1978,11 @@ Known gaps in the SPDX rules:
 
 `cyclonedx-` rules read a CycloneDX bill of materials in its JSON form,
 `bom.json` or a `*.cdx.json` file, the JSON names among CycloneDX's
-"Recognized file patterns" (the specification overview). In the CycloneDX 1.7
-JSON reference and schema, a component of type `machine-learning-model` is "A model based on
+"Recognized file patterns" (the specification overview). Both names are also
+a `.json` the LTI tool configuration kind's pattern takes, so the rule lists
+`declaration_kinds: [cyclonedx_bom]`, and the record names it only for a file
+listed as a CycloneDX bill of materials. In the CycloneDX 1.7 JSON reference
+and schema, a component of type `machine-learning-model` is "A model based on
 training data that can make predictions or decisions without being explicitly
 programmed to do so", and its `modelCard` "SHOULD be specified for any
 component of type `machine-learning-model` and must not be specified for other
@@ -1986,8 +2030,12 @@ of a format (`*.json`, `*.html`) lists the declaration file kinds it reads as
 declarations in `metadata.declaration_kinds` (`[lti_tool_configuration]`), and
 is named in a file's `read_by` only under those kinds; an empty list (`[]`) is
 a rule that reads no declaration as one. It is never left out under a kind it
-lists. A rule written for a declaration file therefore
-names it in `paths.include`, and a fixture repository,
+lists. So does a rule whose file name another kind's pattern also takes: an
+Alexa `skill.json`, an `appsscript.json`, fastlane's `app_privacy_details.json`
+and an Expo `app.json` are each also a `.json` the LTI kind's `**/*.json`
+takes, and an `.entitlements` file can carry a system prompt's name. A rule
+written for a declaration file therefore names it in `paths.include`, and a
+fixture repository,
 `test/repos/declaration-files/`, pins which rules read which file: a rule that
 comes to read one changes that file's expected `read_by` in
 `test/helpers/declaration-files.ts`, in the same commit.

@@ -154,7 +154,7 @@ C# and the MSBuild files carry a prefix as well:
 | Shopify app configuration | `shopify-<what>` | `shopify-<what>.yml`, `.test.toml`, `.neg.test.toml`, and a middle word for another form (`.test.literal.toml`); `languages: [generic]`, and `paths.include` lists `shopify.app.toml`, `shopify.app.*.toml` and `shopify-<what>.*` so the fixture is scanned |
 | Google Apps Script manifest | `apps-script-<what>` | `apps-script-<what>.yml`, fixtures `apps-script-<what>.test.json` and `.neg.test.json`, each with its `.expect` file; `languages: [json]`, and `paths.include` lists `appsscript.json` and `apps-script-<what>.*` so the fixture is scanned |
 | SMART App Launch configuration | `smart-<what>` | `smart-<what>.yml`, fixtures `smart-<what>.test.smart-configuration` and `.neg.test.smart-configuration`, each with its `.expect` file, since the file has no extension and its JSON holds no comment; `languages: [generic]`, since no language the engine parses reaches a file with no extension, and `paths.include` lists `**/.well-known/smart-configuration` and `smart-<what>.*` so the fixture is scanned |
-| SPDX document | `spdx-<what>` | `spdx-<what>.yml`, fixtures `spdx-<what>.test.json` and `.neg.test.json`, each with its `.expect` file; `languages: [json]`, and `paths.include` lists `*.spdx.json` and `spdx-<what>.*` so the fixture is scanned |
+| SPDX document | `spdx-<what>` | `spdx-<what>.yml`, fixtures `spdx-<what>.test.json` and `.neg.test.json`, each with its `.expect` file; `languages: [json]`, and `paths.include` lists `*.spdx.json` and `spdx-<what>.*` so the fixture is scanned, and `metadata.declaration_kinds` is `[spdx_document]`, since a `*.spdx.json` is also a `.json` the LTI tool configuration kind's pattern takes |
 | CycloneDX bill of materials | `cyclonedx-<what>` | `cyclonedx-<what>.yml`, fixtures `cyclonedx-<what>.test.json` and `.neg.test.json`, each with its `.expect` file; `languages: [json]`, `paths.include` lists `bom.json`, `*.cdx.json` and `cyclonedx-<what>.*`, and `metadata.declaration_kinds` is `[cyclonedx_bom]`, since `*.cdx.json` is an extension include |
 
 A C# rule is `lexcode.<activity-short>.cs-<what>` and an MSBuild rule is
@@ -238,6 +238,9 @@ cache (`lexcode engine path` prints where it is) with only that rule over the
 app's source directory. When it is slow, split the
 rule, or add a `pattern-regex` conjunct that names the vendor's package or
 class so the engine can skip the file (see the anchor rules above).
+`scripts/rule-cost.mjs` does not time configuration-file rules (xml, json and
+generic rules over named files), so such a rule is timed with the engine's
+`--time` over real or synthetic files, and its report gives per-file seconds.
 
 A conjunct that checks the whole file for a name has a reach. Write it as one
 greedy literal, `'(?s)\A(?=.*FirebaseAnalytics).*'`, one per `pattern-regex`,

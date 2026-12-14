@@ -113,7 +113,7 @@ components: [...]
 | `performs` | A rule matched the project's own code doing it |
 | `enables` | Only a dependency makes it possible. A dependency is a question, not an answer: a package can be installed and never called |
 | `signals` | Weak hints shown as "worth a look". They never affect a result |
-| `declaration_files` | Files on LexLint's activity declaration files list found in scope, each with the rules that read it; a hint is a pointer for a reader, never a finding |
+| `declaration_files` | Files on LexLint's activity declaration files list found in scope, each with the rules that can read it (an upper bound; see docs/what-it-reads.md); a hint is a pointer for a reader, never a finding |
 | `searched_not_found` | Activities LexCode has rules for and found nothing, with how many rules it tried. That is a finding, not an absence of one. A rule is tried only when the scope holds a file it reads |
 
 `--sarif out.sarif` also writes SARIF 2.1.0 for GitHub code scanning or any
