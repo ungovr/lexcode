@@ -119,6 +119,13 @@ For tools that install into Canvas, lexcode reads the `"privacy_level"` of a
 Canvas extension in any `.json` file: `public`, `name_only` or `email_only`
 sends the person's name or email to the tool, and `anonymous` does not.
 
+### App Store privacy answers kept by fastlane
+
+For iOS apps that keep their App Privacy answers with fastlane, lexcode reads
+`app_privacy_details.json`: each data type marked linked to the person, and
+each marked used for tracking. A type marked not linked, and "data not
+collected", are not counted.
+
 ### Declaration files
 
 Some files exist to say what software does: an Android manifest, an Apple

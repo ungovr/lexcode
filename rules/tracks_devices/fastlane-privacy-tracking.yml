@@ -1,0 +1,35 @@
+rules:
+  - id: lexcode.tracking.fastlane-privacy-tracking
+    languages: [json]
+    severity: INFO
+    message: Answers Apple's App Privacy questions, in the app_privacy_details.json fastlane keeps, that the app uses $C to track the person (DATA_USED_TO_TRACK_YOU), linking it with other companies' data for advertising or sharing it with a data broker, which is tracking devices (tracks_devices).
+    # Source: fastlane's "Uploading App Privacy Details" (https://docs.fastlane.tools/uploading-app-privacy-details/):
+    # fastlane/app_privacy_details.json is an array with one object per collected data type, whose
+    # "data_protections" may hold DATA_USED_TO_TRACK_YOU beside DATA_LINKED_TO_YOU or DATA_NOT_LINKED_TO_YOU.
+    # Apple's App Privacy questionnaire defines tracking as linking the data with other companies' data
+    # for advertising, or sharing it with a data broker, as NSPrivacyTracking does.
+    # Evidence strength, as NSPrivacyTracking is: the developer's own answer to the App Store.
+    # One match per data type marked used for tracking, at its category, linked or not. A type marked
+    # linked but not tracking is left out, as are "data not collected" and the value under another key
+    # ("purposes", a note) or as a bare string instead of the array.
+    patterns:
+      - pattern: |
+          {..., "category": $C, "data_protections": [..., "DATA_USED_TO_TRACK_YOU", ...], ...}
+      - focus-metavariable: $C
+    paths:
+      include:
+        - "app_privacy_details.json"
+        - "fastlane-privacy-tracking.*"
+      exclude:
+        - "**/example/**"
+        - "**/examples/**"
+        - "**/sample/**"
+        - "**/samples/**"
+        - "**/demo/**"
+        - "**/demos/**"
+    metadata:
+      activity: tracks_devices
+      mentioned: performs
+      definition: https://lexlint.io/activities/tracks-devices
+      provenance: ungovr-original
+      license: MIT

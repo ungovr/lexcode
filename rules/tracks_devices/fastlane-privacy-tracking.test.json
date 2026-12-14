@@ -1,0 +1,31 @@
+[
+  {
+    "category": "NAME",
+    "purposes": [
+      "PRODUCT_PERSONALIZATION"
+    ],
+    "data_protections": [
+      "DATA_LINKED_TO_YOU",
+      "DATA_USED_TO_TRACK_YOU"
+    ]
+  },
+  {
+    "data_protections": [
+      "DATA_USED_TO_TRACK_YOU",
+      "DATA_NOT_LINKED_TO_YOU"
+    ],
+    "category": "DEVICE_ID",
+    "purposes": [
+      "THIRD_PARTY_ADVERTISING"
+    ]
+  },
+  {
+    "category": "CRASH_DATA",
+    "purposes": [
+      "ANALYTICS"
+    ],
+    "data_protections": [
+      "DATA_NOT_LINKED_TO_YOU"
+    ]
+  }
+]

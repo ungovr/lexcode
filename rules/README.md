@@ -1615,6 +1615,41 @@ Known gaps in the LTI rule:
   not read. A scope that writes scores is a hint for `education_decisions`,
   which code cannot show.
 
+### App Store privacy answers kept by fastlane
+
+`fastlane-` rules read `app_privacy_details.json`, the file fastlane's
+`upload_app_privacy_details_to_app_store` action writes (by default under
+`fastlane/`) so an app's answers to Apple's App Privacy questions can be kept
+in source control and uploaded again. fastlane's "Uploading App Privacy
+Details" page gives the format: an array with one object per collected data
+type, each with a `"category"`, its `"purposes"` and its `"data_protections"`,
+which hold `DATA_LINKED_TO_YOU` or `DATA_NOT_LINKED_TO_YOU` and may hold
+`DATA_USED_TO_TRACK_YOU`. An app that collects nothing writes one object whose
+`"data_protections"` is `["DATA_NOT_COLLECTED"]`.
+
+- `fastlane-privacy-linked`: a data type marked `DATA_LINKED_TO_YOU`, as
+  `processes_personal_data`, one match per type at its category. A type that
+  is not linked is the definition's anonymous exclusion and is left out, as is
+  "data not collected".
+- `fastlane-privacy-tracking`: a data type marked `DATA_USED_TO_TRACK_YOU`, as
+  `tracks_devices`, linked or not. A type marked linked but not tracking is
+  left out.
+
+The answers are evidence, as the privacy manifest's linked data types and
+`NSPrivacyTracking` are: they are the developer's own statement to the App
+Store about what the app collects, not a request for access. A value is read
+only in an entry's `"data_protections"` array beside a `"category"`; the same
+value under `"purposes"` or another key, or as a bare string, is not read.
+
+Known gaps in the fastlane rules:
+
+- A file written under another name (the action's `json_path` option reads it
+  from anywhere) is not read, and neither is the answer set kept only in App
+  Store Connect.
+- The purposes (`THIRD_PARTY_ADVERTISING`, `ANALYTICS` and the rest) are not
+  read: a type used for advertising but not marked for tracking is read only
+  as linked or not.
+
 ### Declaration files
 
 The record's `declaration_files` section lists the files on LexLint's activity
