@@ -1495,9 +1495,9 @@ Known gaps in the configuration rules:
 
 ### Android manifest
 
-`android-manifest-` rules read an `AndroidManifest.xml` as XML.
-`android-manifest-launcher` reads a launcher activity as `ships_mobile_app`.
-Four rules read the permissions the app requests, in a `<uses-permission>` or
+The `android-manifest-` rules read an `AndroidManifest.xml` as XML. A launcher
+activity is read by `android-manifest-launcher` as `ships_mobile_app`, and four
+rules read the permissions the app requests, in a `<uses-permission>` or
 `<uses-permission-sdk-23>` element:
 
 - `android-manifest-record-audio`: `RECORD_AUDIO`, as `processes_voice`.
@@ -1679,11 +1679,10 @@ top-level `"manifest"`:
 
 - `alexa-uses-personal-info`: `"usesPersonalInfo": true` in the manifest's
   privacy answers object, and only there (the key in another object of the
-  manifest is not read), as
-  `processes_personal_data`. It is the
-  developer's answer to certification that the skill uses the customer's
-  personal information, and so evidence, as the privacy manifest's linked data
-  types are. `false` is left out.
+  manifest is not read), as `processes_personal_data`. It is the developer's
+  answer to certification that the skill uses the customer's personal
+  information, and so evidence, as the privacy manifest's linked data types are.
+  `false` is left out.
 - `alexa-profile-permission`: a `"permissions"` entry whose `"name"` is a
   customer profile permission (`alexa::profile:name:read`, `given_name`,
   `email`, `mobile_number`), a device address permission (the full address, or
