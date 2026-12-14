@@ -12,6 +12,8 @@
     <uses-permission tools:node="remove" android:name="com.google.android.gms.permission.AD_ID" />
     <uses-permission-sdk-23 android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="removeAll" />
+    <uses-permission-sdk-23 android:name="com.google.android.gms.permission.AD_ID" tools:node="removeAll" />
+    <uses-permission android:name="com.example.permission.AD_ID" />
     <!-- A <permission> element defines a permission for other apps to request; it requests nothing. -->
     <permission android:name="com.google.android.gms.permission.AD_ID" android:protectionLevel="signature" />
     <!-- <uses-permission android:name="com.google.android.gms.permission.AD_ID" /> -->

@@ -13,6 +13,9 @@
     <uses-permission tools:node="remove" android:name="android.permission.RECORD_AUDIO" />
     <uses-permission-sdk-23 android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="removeAll" />
+    <uses-permission-sdk-23 android:name="android.permission.RECORD_AUDIO" tools:node="removeAll" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO_X" />
+    <uses-permission android:name="com.example.permission.RECORD_AUDIO" />
     <!-- A <permission> element defines a permission for other apps to request; it requests nothing. -->
     <permission android:name="android.permission.RECORD_AUDIO" android:protectionLevel="signature" />
     <!-- <uses-permission android:name="android.permission.RECORD_AUDIO" /> -->

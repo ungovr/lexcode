@@ -122,6 +122,18 @@ describe('loadRuleSet with extra directories', () => {
     expect(r).toMatchObject({ strength: 'signal', hostMetavar: '$URL', replaces: ['lexcode.crawls-web.old'] });
   });
 
+  it('reads declaration_kinds only when validate admits it, and any value validate refuses as no field', () => {
+    const kindsOf = (v: unknown): string[] | undefined => {
+      writeRule(tmp, 'crawls_web', 'demo', [rule({ metadata: { declaration_kinds: v } })]);
+      return loadRuleSet([tmp]).rules.find((x) => x.id === 'lexcode.crawls-web.demo')?.declarationKinds;
+    };
+    expect(kindsOf(['slack_app_manifest'])).toEqual(['slack_app_manifest']);
+    expect(kindsOf([])).toEqual([]);
+    for (const bad of [[''], ['slack_app_manifest', ''], ['slack_app_manifest', 1], 'slack_app_manifest']) {
+      expect(kindsOf(bad), JSON.stringify(bad)).toBeUndefined();
+    }
+  });
+
   it('skips fixtures whose names contain .test.', () => {
     writeRule(tmp, 'crawls_web', 'demo', [rule()]);
     writeFileSync(join(tmp, 'crawls_web', 'demo.test.yml'), 'not: a rule file\n');
@@ -225,6 +237,19 @@ describe('validateRuleFiles is not vacuous', () => {
     writeRule(tmp, 'crawls_web', 'c', [rule({ id: 'lexcode.crawls-web.demo' })]);
     const joined = validateRuleFiles(tmp, rs).join('\n');
     expect(joined).toContain('lexcode.crawls-web.demo');
+  });
+
+  it('reports a declaration_kinds holding an empty name or a non-string, which the loader reads as no field', () => {
+    for (const [i, bad] of [[''], ['slack_app_manifest', 1], 'slack_app_manifest'].entries()) {
+      const dir = mkdtempSync(join(tmpdir(), 'lexcode-kinds-'));
+      writeRule(dir, 'crawls_web', 'demo', [rule({ metadata: { declaration_kinds: bad } })]);
+      expect(validateRuleFiles(dir, rs), String(i)).toEqual([
+        expect.stringContaining('metadata.declaration_kinds must be a list of non-empty declaration file kind names; the loader reads any other value as no field'),
+      ]);
+      rmSync(dir, { recursive: true, force: true });
+    }
+    writeRule(tmp, 'crawls_web', 'demo', [rule({ metadata: { declaration_kinds: ['slack_app_manifest'] } })]);
+    expect(validateRuleFiles(tmp, rs)).toEqual([]);
   });
 
   it('reports a file with two rules instead of throwing', () => {

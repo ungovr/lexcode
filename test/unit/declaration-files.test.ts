@@ -109,6 +109,33 @@ describe('the declaration files snapshot', () => {
   });
 });
 
+describe('the declaration files snapshot, refused as UnGovr\'s list check refuses it', () => {
+  const refused = (from: string, to: string, message: RegExp): void => {
+    const edited = SNAPSHOT_TEXT.replace(from, to);
+    expect(edited).not.toBe(SNAPSHOT_TEXT);
+    vi.stubEnv('LEXCODE_RULES_HOME', homeWith(edited));
+    expect(() => loadRuleSet()).toThrow(message);
+  };
+
+  it('refuses a list of any version but 1, naming the version', () => {
+    refused('\nversion: 1\n', '\nversion: 2\n', /declaration files snapshot is version 2; this LexCode reads version 1 only/);
+    refused('\nversion: 1\n', '\nversion: 0\n', /is version 0; this LexCode reads version 1 only/);
+  });
+
+  it('refuses a pattern whose file name holds a non-ASCII character, and not one whose directory does', () => {
+    refused("'**/PRIVACY.md'", "'**/PRIVAC\u00dd.md'", /pattern "\*\*\/PRIVAC\u00dd\.md" has a non-ASCII character in its file name/);
+    refused("'**/PRIVACY.md'", "'**/privacy.\u00e9t\u00e9'", /non-ASCII character in its file name/);
+    // A directory segment is matched exactly, so it folds no case: the digest refuses the edit, not the check.
+    refused("'**/PRIVACY.md'", "'d\u00e9cl/PRIVACY.md'", /edited by hand: its digest does not match/);
+  });
+
+  it('refuses a contains that is empty, only whitespace or not ASCII', () => {
+    for (const bad of ["''", "' '", 'manif\u00e9st_version']) {
+      refused('contains: manifest_version', `contains: ${bad}`, /browser_extension_manifest: contains must be a non-empty string of ASCII characters/);
+    }
+  });
+});
+
 describe('the shared match cases', () => {
   it.each(CASES.kinds_of)('kinds of $path', ({ path, head, kinds }) => {
     expect(kindsOf(path, Buffer.from(head, 'utf8'), bundledList())).toEqual(kinds);

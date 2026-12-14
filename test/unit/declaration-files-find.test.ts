@@ -3,11 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { findDeclarationFiles, NO_LIST_NOTICE } from '../../src/declaration-files/find.js';
-import { enginePlan, readersOf } from '../../src/record/build.js';
-import { readAppScope } from '../../src/commands/scan.js';
+import { patternFor } from '../../src/declaration-files/match.js';
+import { enginePlan, largePrefilteredFiles, PREFILTER_REACH_BYTES, readersOf } from '../../src/record/build.js';
+import { readAppScope, summaryLine } from '../../src/commands/scan.js';
 import { loadRuleSet } from '../../src/rules/load.js';
 import { listFiles } from '../../src/scope/files.js';
-import type { RuleMeta, RuleSet } from '../../src/types.js';
+import type { EvidenceRecord, RuleMeta, RuleSet } from '../../src/types.js';
 import { DECLARATION_FIXTURE, EXPECTED_SECTION, NOT_CURRENT_HINTS, NOT_READ, PACKAGE_RULES } from '../helpers/declaration-files.js';
 import { tree } from './helpers.js';
 
@@ -90,6 +91,57 @@ describe('findDeclarationFiles on its own trees', () => {
     ]);
   });
 
+  it('keeps a file it cannot open under the kinds its path alone decides, and leaves it out of those that need its head', () => {
+    // openapi.json is an OpenAPI description by its path; as a *.json it is an LTI tool configuration only
+    // when its head holds "privacy_level", which an unopenable file cannot show.
+    const root = tree({ 'present/openapi.json': '{"openapi": "3.1.0", "privacy_level": "public"}' });
+    const { section } = findDeclarationFiles(root, ['gone/openapi.json', 'present/openapi.json'], [], rs, new Set());
+    expect(Object.fromEntries(section.map((k) => [k.kind, k.files.map((f) => f.path)]))).toEqual({
+      lti_tool_configuration: ['present/openapi.json'],
+      openapi_description: ['gone/openapi.json', 'present/openapi.json'],
+    });
+  });
+
+  it('names a browser extension manifest and a Slack app manifest each only by its own kind\'s rules', () => {
+    const root = tree({
+      'ext/manifest.json': '{"manifest_version": 3, "name": "x", "permissions": ["history"]}',
+      'slack/manifest.json': '{"display_information": {"name": "x"}, "oauth_config": {"scopes": {"user": ["users:read.email"]}}}',
+    });
+    const files = ['ext/manifest.json', 'slack/manifest.json'];
+    const plan = enginePlan(rs.rules, files);
+    const { section } = findDeclarationFiles(root, files, plan.rules, rs, new Set(plan.targets));
+    const byKind = Object.fromEntries(section.map((k) => [k.kind, k.files]));
+    expect(Object.keys(byKind)).toEqual(['browser_extension_manifest', 'slack_app_manifest']);
+    expect(byKind['browser_extension_manifest']).toEqual([{ path: 'ext/manifest.json', read_by: ['lexcode.personal.webext-personal-data'] }]);
+    expect(byKind['slack_app_manifest']).toEqual([
+      { path: 'slack/manifest.json', read_by: ['lexcode.chat.slack-history-scopes', 'lexcode.personal.slack-user-scopes'] },
+    ]);
+  });
+
+  it('counts a file that is two kinds once in the summary line, read when any kind\'s rule reads it', () => {
+    const line = (files: [string, string, string[]][]): string => {
+      const declaration_files = ['browser_extension_manifest', 'slack_app_manifest'].map((kind) => ({
+        kind,
+        files: files.filter(([k]) => k === kind).map(([, path, read_by]) => ({ path, read_by })),
+      }));
+      return summaryLine({ activities: [], signals: [], scope: { files: 2 }, declaration_files } as unknown as EvidenceRecord, undefined);
+    };
+    expect(line([['browser_extension_manifest', 'manifest.json', []], ['slack_app_manifest', 'manifest.json', []]])).toMatch(/; 1 declaration file, 1 not read by LexCode\n$/);
+    expect(line([['browser_extension_manifest', 'manifest.json', ['r']], ['slack_app_manifest', 'manifest.json', []]])).toMatch(/; 1 declaration file, 0 not read by LexCode\n$/);
+    expect(line([['browser_extension_manifest', 'a/manifest.json', []], ['slack_app_manifest', 'b/manifest.json', ['r']]])).toMatch(/; 2 declaration files, 1 not read by LexCode\n$/);
+  });
+
+  it('the bundled rules count a .json over 1,000,000 bytes in the large-file notice (the LTI rule\'s whole-file check)', () => {
+    const lti = rs.rules.find((r) => r.id === 'lexcode.personal.lti-privacy-level') as RuleMeta;
+    expect(lti.wholeFilePrefilter).toBe(true);
+    const files = ['tool.json', 'small.json'];
+    const sizes: Record<string, number> = { 'tool.json': 2 * 1024 * 1024, 'small.json': PREFILTER_REACH_BYTES };
+    const plan = enginePlan(rs.rules, files);
+    const large = largePrefilteredFiles(plan.rules, plan.targets, (f) => sizes[f] ?? 0);
+    expect(large.reduce((n, l) => n + l.files, 0)).toBe(1);
+    expect(large.map((l) => l.language)).toEqual(['JSON']);
+  });
+
   it('sorts files by path and gives an empty list when nothing is found', () => {
     const root = tree({ 'b/PRIVACY.md': 'x', 'a/TERMS.md': 'y', 'src/app.py': 'print(1)' });
     const { section } = findDeclarationFiles(root, ['src/app.py', 'b/PRIVACY.md', 'a/TERMS.md'], [], rs, new Set());
@@ -126,8 +178,22 @@ describe('findDeclarationFiles on its own trees', () => {
     const kinds = rs.declarationList?.kinds ?? [];
     expect(kinds.length).toBeGreaterThan(0);
     const known = new Set(kinds.map((k) => k.kind));
-    // One path per pattern, with each wildcard filled in: what a file of the kind is called.
-    const samples = kinds.flatMap((k) => k.patterns.map((p) => ({ kind: k.kind, last: p.split('/').pop() as string, path: p.replace(/^\*\*\//, '').replace(/\*\*\//g, '').replace(/\*/g, 'x') })));
+    // One path per pattern, with each wildcard filled in: what a file of the kind is called. A pattern whose
+    // file name ends in a wildcard (system_prompt*) also gets one path per extension another kind's
+    // pattern ends in (system_prompt.json), since such a file is that kind's too.
+    const fill = (p: string): string => p.replace(/^\*\*\//, '').replace(/\*\*\//g, '').replace(/\*/g, 'x');
+    const lastOf = (p: string): string => p.split('/').pop() as string;
+    const extsOfKinds = [...new Set(kinds.flatMap((k) => k.patterns.map((p) => /\.[A-Za-z0-9]+$/.exec(lastOf(p))?.[0]).filter((x): x is string => x !== undefined)))];
+    const samples = kinds.flatMap((k) =>
+      k.patterns.flatMap((p) => [
+        { kind: k.kind, last: lastOf(p), path: fill(p) },
+        ...(lastOf(p).endsWith('*') ? extsOfKinds.map((e) => ({ kind: k.kind, last: lastOf(p), path: fill(p) + e })) : []),
+      ]),
+    );
+    // Every kind a sample path is, by the list's own matchers: x.spdx.json is an SPDX document and, by
+    // its name, an LTI tool configuration (**/*.json) too.
+    const kindsAt = (path: string): Set<string> => new Set(kinds.filter((k) => k.patterns.some((p) => patternFor(p).test(path))).map((k) => k.kind));
+    expect(kindsAt('x.spdx.json')).toEqual(new Set(['spdx_document', 'lti_tool_configuration']));
     // A literal file name more than one kind's patterns give (manifest.json: a browser extension and a Slack app).
     const kindsOf = new Map<string, Set<string>>();
     for (const s of samples) if (!/[*?[\]{}]/.test(s.last)) kindsOf.set(s.last, (kindsOf.get(s.last) ?? new Set()).add(s.kind));
@@ -141,9 +207,11 @@ describe('findDeclarationFiles on its own trees', () => {
       if ((r.include ?? []).length === 0) continue;
       const exts = (r.include ?? []).map((p) => bare.exec(p)?.[2]).filter((x): x is string => x !== undefined);
       const named = new Set(readersOf([r], samples.map((s) => s.path)).keys());
-      // A kind whose own pattern is the rule's extension pattern (*.entitlements) is that rule's kind already;
-      // a file name two kinds share is never one kind's alone.
-      const others = samples.filter((s) => named.has(s.path) && ((exts.length > 0 && !exts.includes(s.last)) || shared.includes(s.last)));
+      // A sample the rule can be handed is another kind's when: the rule reads a whole extension and the
+      // sample's kind is not that extension's own (a kind whose pattern is the rule's *.entitlements is
+      // the rule's kind already, and is skipped for that reason alone), or the sample's path is more than
+      // one kind by the list's matchers (manifest.json; x.spdx.json, also **/*.json).
+      const others = samples.filter((s) => named.has(s.path) && ((exts.length > 0 && !exts.includes(s.last)) || kindsAt(s.path).size > 1));
       if (others.length === 0) continue;
       covered.push(r.id);
       if (r.declarationKinds === undefined) missing.push(`${r.id}: ${others.map((s) => `${s.kind} (${s.path})`).join(', ')}`);
@@ -154,10 +222,20 @@ describe('findDeclarationFiles on its own trees', () => {
       'lexcode.chat.live-chat-script-tag',
       'lexcode.chat.slack-history-scopes',
       'lexcode.distribute.msbuild-desktop-installer',
+      'lexcode.identity.entitlements-identity-presentment',
+      'lexcode.mobile.expo-config-json',
+      'lexcode.personal.alexa-profile-permission',
+      'lexcode.personal.alexa-uses-personal-info',
+      'lexcode.personal.apps-script-scopes',
+      'lexcode.personal.entitlements-healthkit',
+      'lexcode.personal.entitlements-sign-in',
+      'lexcode.personal.fastlane-privacy-linked',
       'lexcode.personal.lti-privacy-level',
       'lexcode.personal.slack-user-scopes',
+      'lexcode.personal.spdx-sensitive-personal-info',
       'lexcode.personal.webext-personal-data',
       'lexcode.personal.xcprivacy-linked-data',
+      'lexcode.tracking.fastlane-privacy-tracking',
       'lexcode.tracking.xcprivacy-tracking',
       'lexcode.tracking.xcprivacy-tracking-domains',
       'lexcode.train.cyclonedx-model-datasets',
@@ -211,5 +289,20 @@ describe('readersOf', () => {
     expect(got.get('app/src/androidTest/AndroidManifest.xml')).toEqual(['excludes.other']);
     expect(got.get('androidTest/AndroidManifest.xml')).toEqual(['excludes.other']);
     expect(got.get('app/src/main/AndroidManifest.xml')).toEqual(['excludes.other', 'excludes.tests']);
+  });
+
+  it('applies a two-segment exclude run (**/src/test/**) to a path under it, and not to a path that only shares a name', () => {
+    const rules = [rule('excludes.src-test', { include: ['AndroidManifest.xml'], exclude: ['**/src/test/**'] })];
+    const got = readersOf(rules, ['app/src/test/AndroidManifest.xml', 'src/test/AndroidManifest.xml', 'app/test/AndroidManifest.xml', 'app/src/testing/AndroidManifest.xml']);
+    expect(got.get('app/src/test/AndroidManifest.xml')).toBeUndefined();
+    expect(got.get('src/test/AndroidManifest.xml')).toBeUndefined();
+    expect(got.get('app/test/AndroidManifest.xml')).toEqual(['excludes.src-test']);
+    expect(got.get('app/src/testing/AndroidManifest.xml')).toEqual(['excludes.src-test']);
+  });
+
+  it('leaves a non-literal exclude (**/packages/*.[0-9]*/**) unapplied, so its rule stays named: an upper bound', () => {
+    const rules = [rule('excludes.glob', { include: ['AndroidManifest.xml'], exclude: ['**/packages/*.[0-9]*/**'] })];
+    const got = readersOf(rules, ['packages/lib.2/AndroidManifest.xml']);
+    expect(got.get('packages/lib.2/AndroidManifest.xml')).toEqual(['excludes.glob']);
   });
 });
