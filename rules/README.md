@@ -10,7 +10,7 @@ UnGovr and MIT licensed. The recall table below is measured against the truth
 sets, per activity.
 
 <!-- recall:start -->
-Measured 2026-12-13 over the UnGovr monorepo, 15 pinned starter templates and 6 real apps,
+Measured 2026-12-14 over the UnGovr monorepo, 15 pinned starter templates and 6 real apps,
 against answer keys, each read by an agent that had not seen the rules for
 its language.
 Found counts evidence of either kind for the activity or its family; signal
