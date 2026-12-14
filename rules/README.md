@@ -1779,11 +1779,11 @@ list of the access scopes the app requests during authorization.
 A scope is a signal, as an Android permission request is: the app asks for the
 access, and the request is not the use of it. A scope is read only inside the
 `scopes` string of the `[access_scopes]` table, from its header to the next
-table header, with the key at the start of its line in a basic or a literal
-string. A near-miss name (`read_customer_events`,
-`unauthenticated_read_customers`, `read_all_orders`, `read_draft_orders`), a
-scope in `optional_scopes`, in a `scopes` key outside the table or after the
-string's closing quote, and a line commented out with `#` are not read.
+line that opens with `[`, with the key at the start of its line in a basic or
+a literal string. A near-miss name (`read_customer_events`,
+`unauthenticated_read_customers`, `read_all_orders`), a scope in
+`optional_scopes`, in a `scopes` key outside the table or after the string's
+closing quote, and a line commented out with `#` are not read.
 
 Known gaps in the Shopify rules:
 
@@ -1792,6 +1792,12 @@ Known gaps in the Shopify rules:
   string are not read.
 - `optional_scopes`, the scopes an app may request after installation, are not
   read, and neither are the `unauthenticated_` scopes.
+- `read_draft_orders` and `write_draft_orders` (the `DraftOrder` object) are
+  not matched, though Shopify's protected customer data page counts draft
+  orders among the order data that relates to a single customer.
+- A line inside the table that opens with `[`, such as the continuation of a
+  multi-line array, ends the table early, and a `scopes` key after it is not
+  read.
 - With `use_legacy_install_flow = true` Shopify does not use the `scopes`
   field, and the app asks for its scopes in the OAuth request; the rule still
   reads the field.
@@ -1813,9 +1819,8 @@ matched whole.
   (`https://mail.google.com/`, `gmail.readonly`, `gmail.modify`,
   `gmail.metadata`, and the add-on scopes `gmail.addons.current.message.readonly`,
   `.metadata` and `.action`), as `processes_personal_data`, from Google's OAuth
-  2.0 scopes list. Drive alone, `script.external_request`, and the Gmail scopes
-  that send, compose or label without reading (`gmail.send`, `gmail.compose`,
-  `gmail.labels`, `gmail.addons.current.action.compose`) are left out.
+  2.0 scopes list. Drive alone, `script.external_request` and `gmail.send`
+  ("Send email on your behalf") are left out.
 
 A scope is a signal, as an Android permission request is: the script asks for
 the access, and the request is not the use of it. A near-miss name and a scope
@@ -1831,6 +1836,12 @@ Known gaps in the Apps Script rules:
   `user.emails.read`, `userinfo.email` and the rest), the Workspace directory
   (`directory.readonly`), and the Drive, Calendar and Sheets scopes are not
   read.
+- The Gmail scopes that manage drafts, add mail or edit labels are not
+  matched: `gmail.compose` ("Manage drafts and send emails"),
+  `gmail.addons.current.action.compose` (the same, "when you interact with the
+  add-on"), `gmail.insert` ("Add emails into your Gmail mailbox") and
+  `gmail.labels` ("See and edit your email labels"). A draft or a label can
+  hold personal data.
 - A Gmail send scope is a hint for `sends_commercial_email`, which the record
   names; it is not read.
 

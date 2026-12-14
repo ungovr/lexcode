@@ -161,8 +161,8 @@ For Shopify apps lexcode reads, as text, `shopify.app.toml` and each named
 
 For Apps Script projects lexcode reads `appsscript.json`: the contacts scopes
 and the Gmail scopes that read mail, among the `"oauthScopes"` the project
-asks for. Drive alone, and the Gmail scopes that only send or compose, are not
-counted.
+asks for. Drive alone, the Gmail send scope, and the Gmail scopes that manage
+drafts or edit labels, are not counted.
 
 ### Declaration files
 

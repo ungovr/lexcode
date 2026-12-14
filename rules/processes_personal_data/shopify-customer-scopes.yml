@@ -18,18 +18,19 @@ rules:
     # Signal strength, as an Android permission request is: the app asks for the access, and the request
     # is not the use of it.
     # The engine has no TOML parser, so this is a generic rule over the text, three terms that must all
-    # hold: the [access_scopes] table, from its header to the next table header; a "scopes" key at the
+    # hold: the [access_scopes] table, from its header to the next line that opens with [; a "scopes" key at the
     # start of a line in it, with a basic or a literal string; and the scope name inside that string,
     # with no letter, digit, underscore, dot or hyphen beside it. read_products is left out, as are the
-    # near-miss names (read_customer_events, unauthenticated_read_customers, read_all_orders,
-    # read_draft_orders), "optional_scopes", a "scopes" key outside the table or in a table with a longer
-    # name, a name after the string's closing quote, and a line that is commented out with #.
+    # near-miss names (read_customer_events, unauthenticated_read_customers, read_all_orders),
+    # "optional_scopes", a "scopes" key outside the table or in a table with a longer name, a name after
+    # the string's closing quote, and a line commented out with #, which the key's anchor at the start of
+    # its line keeps out. read_draft_orders (DraftOrder) is not matched; the protected customer data page
+    # counts draft orders as order data, so rules/README.md lists it as a known gap.
     patterns:
       - pattern-regex: '(?m)^[ \t]*\[access_scopes\][^\n]*+(?:\n(?![ \t]*\[)[^\n]*+)*+'
       - pattern-regex: '(?m)^[ \t]*scopes[ \t]*=[ \t]*(?:"[^"\n]*+"|''[^''\n]*+'')'
       - pattern-regex: '(?<![\w.-])(?P<SCOPE>read_customers|write_customers|read_orders|write_orders)(?![\w.-])'
       - focus-metavariable: $SCOPE
-      - pattern-not-regex: '(?m)^[ \t]*#[^\n]*+'
     paths:
       include:
         - "shopify.app.toml"

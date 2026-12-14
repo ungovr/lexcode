@@ -19,10 +19,13 @@ rules:
     # when you interact with it).
     # Signal strength, as an Android permission request is: the script asks for the access, and the
     # request is not the use of it.
-    # Read only as an entry of an "oauthScopes" array, matched whole. Drive alone, script.external_request,
-    # the Gmail scopes that send, compose, insert or label without reading (gmail.send, gmail.compose,
-    # gmail.labels, gmail.addons.current.action.compose) are left out, as are a near-miss name and a scope
-    # URL under another key (urlFetchWhitelist, an add-on's openLinkUrlPrefixes).
+    # Read only as an entry of an "oauthScopes" array, matched whole. Drive alone, script.external_request
+    # and gmail.send ("Send email on your behalf") are left out, as are a near-miss name and a scope URL
+    # under another key (urlFetchWhitelist, an add-on's openLinkUrlPrefixes). gmail.compose ("Manage
+    # drafts and send emails"), gmail.addons.current.action.compose (the same, "when you interact with the
+    # add-on"), gmail.insert ("Add emails into your Gmail mailbox") and gmail.labels ("See and edit your
+    # email labels") are not matched either: they are not the read scopes the declaration files list
+    # names, and rules/README.md lists them as known gaps, since a draft or a label can hold personal data.
     patterns:
       - pattern: |
           {..., "oauthScopes": [..., $S, ...], ...}
