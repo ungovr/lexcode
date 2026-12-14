@@ -10,8 +10,9 @@ UnGovr and MIT licensed. The recall table below is measured against the truth
 sets, per activity.
 
 <!-- recall:start -->
-Measured 2026-11-16 over the UnGovr monorepo, 15 pinned starter templates and 6 real apps,
-against answer keys, each read by an agent that had not seen the rules.
+Measured 2026-12-13 over the UnGovr monorepo, 15 pinned starter templates and 6 real apps,
+against answer keys, each read by an agent that had not seen the rules for
+its language.
 Found counts evidence of either kind for the activity or its family; signal
 only counts the misses where lexcode showed a worth-a-look row and nothing
 stronger. Recall is printed, never gated.
@@ -22,21 +23,21 @@ stronger. Recall is printed, never gated.
 | `automated_outreach` | 8 | 7 | 0 | zero-to-production |
 | `crawls_web` | 5 | 3 | 1 | penny-bot, moodle |
 | `deploys_chatbot` | 4 | 2 | 0 | canvas-android, nopcommerce |
-| `distributes_software_product` | 12 | 7 | 2 | nowinandroid, eshop, clean-architecture-swiftui, canvas-android, wikipedia-ios |
+| `distributes_software_product` | 12 | 8 | 2 | nowinandroid, clean-architecture-swiftui, canvas-android, wikipedia-ios |
 | `generates_content` | 6 | 4 | 0 | canvas-android, moodle |
 | `generates_images` | 1 | 0 | 0 | moodle |
 | `generates_text` | 5 | 3 | 0 | canvas-android, moodle |
 | `operates_social_platform` | 8 | 0 | 6 | symfony-demo, realworld-axum-sqlx, canvas-android, lemmy, moodle, nopcommerce, sakai, wikipedia-ios |
 | `processes_biometrics` | 1 | 1 | 0 |  |
-| `processes_personal_data` | 21 | 20 | 0 | penny-bot |
+| `processes_personal_data` | 21 | 21 | 0 |  |
 | `processes_voice` | 4 | 3 | 1 | moodle |
 | `records_calls` | 3 | 1 | 0 | monorepo, sakai |
-| `records_text_chat` | 5 | 2 | 0 | eshop, penny-bot, moodle |
-| `ships_consumer_interface` | 19 | 0 | 9 | vercel-chatbot, nextjs-subscription-payments, obytes-expo, full-stack-fastapi, bullet-train, spring-petclinic, nowinandroid, symfony-demo, wave, eshop, clean-architecture, clean-architecture-swiftui, penny-bot, zero-to-production, canvas-android, moodle, nopcommerce, sakai, wikipedia-ios |
+| `records_text_chat` | 5 | 3 | 0 | eshop, moodle |
+| `ships_consumer_interface` | 18 | 0 | 9 | vercel-chatbot, nextjs-subscription-payments, obytes-expo, full-stack-fastapi, bullet-train, spring-petclinic, nowinandroid, symfony-demo, wave, eshop, clean-architecture, clean-architecture-swiftui, zero-to-production, canvas-android, moodle, nopcommerce, sakai, wikipedia-ios |
 | `ships_encryption` | 7 | 5 | 0 | penny-bot, zero-to-production |
 | `ships_mobile_app` | 7 | 7 | 0 |  |
 | `statutory_requests` | 1 | 0 | 1 | monorepo |
-| `tracks_devices` | 8 | 6 | 0 | sakai, wikipedia-ios |
+| `tracks_devices` | 8 | 7 | 0 | sakai |
 | `trains_models` | 1 | 0 | 0 | moodle |
 <!-- recall:end -->
 
