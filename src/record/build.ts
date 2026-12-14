@@ -354,22 +354,73 @@ function excludedRun(pattern: string): string[] | undefined {
   return run.every((s) => s !== '' && !/[*?[\]{}\\!]/.test(s)) ? run : undefined;
 }
 
-/** Whether a POSIX path's directories hold `run` as consecutive segments. */
-function inDirectoryRun(path: string, run: string[]): boolean {
-  const dirs = path.split('/').slice(0, -1);
+/** Whether `dirs` hold `run` as consecutive segments, compared exact-case. */
+function holdsRun(dirs: string[], run: string[]): boolean {
   for (let i = 0; i + run.length <= dirs.length; i++) {
     if (run.every((s, j) => dirs[i + j] === s)) return true;
   }
   return false;
 }
 
+/** Whether a POSIX path's directories hold `run` as consecutive segments. */
+function inDirectoryRun(path: string, run: string[]): boolean {
+  return holdsRun(path.split('/').slice(0, -1), run);
+}
+
+// The runs of literal directory names in a `paths.include` pattern, before its last segment:
+// `.github/workflows/*.yml` gives [['.github', 'workflows']], `**/.well-known/x` gives [['.well-known']], and
+// `**/*.yml` gives none. A segment that is empty, `.`, `..` or holds a wildcard or bracket ends a run.
+// (Line comments: the patterns would end a block comment.)
+function includeDirectoryRuns(pattern: string): string[][] {
+  const runs: string[][] = [];
+  let run: string[] = [];
+  for (const s of pattern.replace(/\/+$/, '').split('/').slice(0, -1)) {
+    if (s === '' || s === '.' || s === '..' || /[*?[\]{}\\!]/.test(s)) {
+      if (run.length > 0) runs.push(run);
+      run = [];
+    } else {
+      run.push(s);
+    }
+  }
+  if (run.length > 0) runs.push(run);
+  return runs;
+}
+
+/**
+ * For an include with a pattern that names a literal directory (`.github/workflows/*.yml`), a test of a path
+ * against each pattern on its own (#15374): the pattern's last segment over one of the path's segments, as
+ * `includeSegmentTest` has it, and each of its literal directory runs among the path's directories, compared
+ * exact-case. The engine hands `.github/workflows/*.yml` a file under `.github/workflows/` at any depth and not
+ * one under `.GitHub/Workflows/` or `workflows/` alone (opengrep 1.33.1, measured 2026-12-14), so the test is
+ * still looser than the engine's, never tighter. Undefined when no pattern names a literal directory, or when a
+ * pattern is one `includeSegmentTest` cannot read: the reach `ruleReach` gives is then the whole answer.
+ */
+function includeDirectoryTest(patterns: string[]): ((path: string) => boolean) | undefined {
+  const each: { segment: (s: string) => boolean; runs: string[][] }[] = [];
+  for (const p of patterns) {
+    const segment = includeSegmentTest([p]);
+    if (segment === undefined) return undefined;
+    each.push({ segment, runs: includeDirectoryRuns(p) });
+  }
+  if (each.every((e) => e.runs.length === 0)) return undefined;
+  return (path) => {
+    // As in `ruleReach`, a backslash also splits: a run of literal names holds no backslash, so this only
+    // adds directories.
+    const segments = path.includes('\\') ? [...path.split('/'), ...path.split(/[\\/]/)] : path.split('/');
+    const dirs = path.split(/[\\/]/).slice(0, -1);
+    return each.some((e) => segments.some(e.segment) && e.runs.every((run) => holdsRun(dirs, run)));
+  };
+}
+
 /**
  * Per file, the ids of the rules that read it as a file of its own kind, sorted (#15301, D6): a rule with a
  * non-empty `paths.include` that, by the reach `enginePlan` uses (its languages, and its include), is handed
- * the file. A rule without `paths.include` reads every file of its languages and is never named. The engine
- * also applies a rule's `paths.exclude`; an exclude that names a directory run (`excludedRun`) is applied
- * here too, so a rule that leaves `androidTest/` out is not named for a manifest there. Pass the rules that
- * run (`enginePlan`'s `rules`). A file no such rule reads has no entry.
+ * the file. A rule without `paths.include` reads every file of its languages and is never named. An include
+ * pattern that names a literal directory names its rule only for a file under that directory run
+ * (`includeDirectoryTest`, #15374), so a workflow rule's `.github/workflows/*.yml` is not named for every YAML
+ * file. The engine also applies a rule's `paths.exclude`; an exclude that names a directory run
+ * (`excludedRun`) is applied here too, so a rule that leaves `androidTest/` out is not named for a manifest
+ * there. Pass the rules that run (`enginePlan`'s `rules`). A file no such rule reads has no entry.
  */
 export function readersOf(rules: RuleMeta[], files: string[]): Map<string, string[]> {
   const reach = ruleReach(files);
@@ -378,8 +429,10 @@ export function readersOf(rules: RuleMeta[], files: string[]): Map<string, strin
     if (r.include === undefined || r.include.length === 0) continue;
     const { reads } = reach(r);
     const runs = (r.exclude ?? []).map(excludedRun).filter((x): x is string[] => x !== undefined);
+    const admits = includeDirectoryTest(r.include);
     for (const i of reads === 'all' ? files.keys() : reads) {
       const f = files[i] as string;
+      if (admits !== undefined && !admits(f)) continue;
       if (runs.some((run) => inDirectoryRun(f, run))) continue;
       const list = out.get(f);
       if (list) list.push(r.id);

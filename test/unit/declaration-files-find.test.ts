@@ -118,6 +118,29 @@ describe('findDeclarationFiles on its own trees', () => {
     ]);
   });
 
+  it('names the bundled workflow rules for a YAML declaration file under .github/workflows/ only, and notes one elsewhere as not read (#15374)', () => {
+    const root = tree({
+      'openapi.yaml': 'openapi: 3.1.0\n',
+      'publiccode.yml': 'publiccodeYmlVersion: "0.4"\n',
+      'sbom/app.spdx.yaml': 'spdxVersion: SPDX-2.3\n',
+      '.github/workflows/openapi.yaml': 'openapi: 3.1.0\n',
+    });
+    const files = ['openapi.yaml', 'publiccode.yml', 'sbom/app.spdx.yaml', '.github/workflows/openapi.yaml'];
+    const plan = enginePlan(rs.rules, files);
+    const { section } = findDeclarationFiles(root, files, plan.rules, rs, new Set(plan.targets));
+    const byPath = Object.fromEntries(section.flatMap((k) => k.files.map((f) => [f.path, f])));
+    for (const p of ['openapi.yaml', 'publiccode.yml', 'sbom/app.spdx.yaml']) expect(byPath[p], p).toEqual({ path: p, read_by: [], note: NOT_READ });
+    expect(byPath['.github/workflows/openapi.yaml']).toEqual({
+      path: '.github/workflows/openapi.yaml',
+      read_by: [
+        'lexcode.distribute.workflow-docker-push',
+        'lexcode.distribute.workflow-publish-npm',
+        'lexcode.distribute.workflow-publish-python',
+        'lexcode.distribute.workflow-release-other',
+      ],
+    });
+  });
+
   it('counts a file that is two kinds once in the summary line, read when any kind\'s rule reads it', () => {
     const line = (files: [string, string, string[]][]): string => {
       const declaration_files = ['browser_extension_manifest', 'slack_app_manifest'].map((kind) => ({
@@ -298,6 +321,38 @@ describe('readersOf', () => {
     expect(got.get('src/test/AndroidManifest.xml')).toBeUndefined();
     expect(got.get('app/test/AndroidManifest.xml')).toEqual(['excludes.src-test']);
     expect(got.get('app/src/testing/AndroidManifest.xml')).toEqual(['excludes.src-test']);
+  });
+
+  it('names a rule whose include has a literal directory part only for a file under that directory run, compared exact-case (#15374)', () => {
+    // The engine (opengrep 1.33.1, measured 2026-12-14) hands `.github/workflows/*.yml` the file under
+    // .github/workflows/ at any depth, and not one under .GitHub/Workflows/ or only under workflows/.
+    const rules = [rule('workflow', { languages: ['yaml'], include: ['.github/workflows/*.yml', '**/.github/workflows/*.yaml'] })];
+    const got = readersOf(rules, [
+      'openapi.yaml',
+      'api/publiccode.yml',
+      'workflows/a.yml',
+      '.github/a.yml',
+      '.GitHub/Workflows/a.yml',
+      '.github/workflows/release.yml',
+      'sub/.github/workflows/x.yaml',
+    ]);
+    expect([...got.keys()].sort()).toEqual(['.github/workflows/release.yml', 'sub/.github/workflows/x.yaml']);
+  });
+
+  it('tests each include pattern on its own: a file the bare-name pattern does not take is not named for the directory pattern\'s file name (#15374)', () => {
+    const rules = [rule('woodpecker', { languages: ['yaml'], include: ['**/.drone.yml', '.woodpecker/*.yml'] })];
+    const got = readersOf(rules, ['openapi.yml', '.drone.yml', 'ci/.drone.yml', '.woodpecker/build.yml', 'x/.woodpecker/build.yml', 'docs/.drone.yml/a.yml']);
+    expect([...got.keys()].sort()).toEqual(['.drone.yml', '.woodpecker/build.yml', 'ci/.drone.yml', 'docs/.drone.yml/a.yml', 'x/.woodpecker/build.yml']);
+  });
+
+  it('keeps an include with no literal directory part as before: named for a file of its name anywhere (#15374)', () => {
+    const rules = [
+      rule('bare', { languages: ['yaml'], include: ['*.yml'] }),
+      rule('globbed.dir', { languages: ['yaml'], include: ['**/*/*.yml'] }),
+    ];
+    const got = readersOf(rules, ['publiccode.yml', 'a/b/publiccode.yml']);
+    expect(got.get('publiccode.yml')).toEqual(['bare', 'globbed.dir']);
+    expect(got.get('a/b/publiccode.yml')).toEqual(['bare', 'globbed.dir']);
   });
 
   it('leaves a non-literal exclude (**/packages/*.[0-9]*/**) unapplied, so its rule stays named: an upper bound', () => {

@@ -242,9 +242,12 @@ rules read files as they always do.
 
 `read_by` names the rules the file can be handed to: by language, by the
 rule's `paths.include` and by a `paths.exclude` that names a directory. It is
-an upper bound, not a record of a match: the include test folds case and looks
-at the pattern's last segment only, so a rule can be named for a file the
-engine then skips, never left out for one it reads.
+an upper bound, not a record of a match: the include test folds case in the
+pattern's last segment, and of the directories before it checks only that the
+file's path holds each run of literal names, in the same case (`.github/workflows`
+for `.github/workflows/*.yml`, so a workflow rule is not named for a YAML file
+elsewhere). A rule can be named for a file the engine then skips, never left
+out for one it reads.
 
 The section follows the scope: a test directory's manifest is listed only with
 `--include-tests`, and `app.scope` applies. It does not widen the read either:
