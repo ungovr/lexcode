@@ -30,6 +30,7 @@
     "dist",
     "rules/**/*.yml",
     "rules/registry.snapshot.json",
+    "rules/declaration-files.snapshot.yml",
     "rules/README.md",
     "!rules/**/*.test.*",
     "!rules/**/*.expect",

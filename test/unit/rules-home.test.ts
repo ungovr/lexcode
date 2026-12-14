@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -102,6 +102,15 @@ describe('LEXCODE_RULES_HOME', () => {
     expect(loadRuleSet().components).toEqual([
       { ecosystem: 'nuget', match: 'Twilio', enables: ['automated_outreach'], says: 'The official Twilio C# helper library.', source: 'https://www.nuget.org/packages/Twilio' },
     ]);
+  });
+
+  it('loads without a declaration files snapshot, and then has no declaration files list', () => {
+    // A vendored rule set may predate the snapshot; the scan then still runs (#15301).
+    vi.stubEnv('LEXCODE_RULES_HOME', RULES_HOME);
+    expect(existsSync(resolve(RULES_HOME, 'declaration-files.snapshot.yml'))).toBe(false);
+    expect(loadRuleSet().declarationList).toBeUndefined();
+    vi.stubEnv('LEXCODE_RULES_HOME', '');
+    expect(loadRuleSet().declarationList?.kinds.length).toBeGreaterThan(0);
   });
 
   it('is an error that names the missing file when the directory is not a rules home', () => {

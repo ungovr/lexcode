@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse, stringify } from 'yaml';
+import { loadDeclarationList } from '../declaration-files/list.js';
 import { ToolError } from '../errors.js';
 import type {
   ComponentEntry,
@@ -22,9 +23,10 @@ function isObj(v: unknown): v is Obj {
 }
 
 /**
- * The rule set's home: the directory holding ruleset.yml, classes.yml, registry.snapshot.json and
- * components/. LEXCODE_RULES_HOME replaces it (a rules home for tests, or a vendored rule set); unset,
- * it is the package's rules/ directory, which from src/rules/ and from dist/rules/ is two levels up.
+ * The rule set's home: the directory holding ruleset.yml, classes.yml, registry.snapshot.json,
+ * components/ and declaration-files.snapshot.yml. LEXCODE_RULES_HOME replaces it (a rules home for
+ * tests, or a vendored rule set); unset, it is the package's rules/ directory, which from src/rules/
+ * and from dist/rules/ is two levels up.
  */
 export function bundledRulesDir(): string {
   const override = process.env.LEXCODE_RULES_HOME;
@@ -224,6 +226,7 @@ export function loadRuleSet(extraDirs: string[] = []): RuleSet {
       rules.push(rule);
     }
   }
+  const declarationList = loadDeclarationList(dir);
   return {
     version: meta['version'],
     registryVersion: String(registryMeta['version'] ?? ''),
@@ -231,6 +234,7 @@ export function loadRuleSet(extraDirs: string[] = []): RuleSet {
     classes: loadClasses(join(dir, 'classes.yml')),
     registry: loadRegistry(join(dir, 'registry.snapshot.json')),
     components: loadComponents(dir),
+    ...(declarationList !== undefined ? { declarationList } : {}),
   };
 }
 

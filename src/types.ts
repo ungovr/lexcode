@@ -101,6 +101,30 @@ export interface ComponentEntry {
   source: string;
 }
 
+/** One kind of activity declaration file, as the snapshot of UnGovr's list holds it (#15301). */
+export interface DeclarationKind {
+  kind: string;
+  name: string;
+  /** Repo-relative globs; see compilePattern. */
+  patterns: string[];
+  /** A literal the file's first CONTAINS_WINDOW bytes must hold; absent when the path alone decides. */
+  contains?: string;
+  read: 'keys' | 'prose' | 'both';
+  /** The activities the file suggests, in list order. A hint is never evidence. */
+  hints: { id: string; when: string }[];
+}
+
+/** rules/declaration-files.snapshot.yml, checked against its digest. */
+export interface DeclarationList {
+  /** The UnGovr commit the snapshot was taken from. */
+  from: string;
+  digest: string;
+  dependencyDirs: string[];
+  kinds: DeclarationKind[];
+  /** The match cases both repos' tests run, as the snapshot holds them. */
+  cases: unknown;
+}
+
 export interface RuleSet {
   version: string;
   registryVersion: string;
@@ -108,6 +132,8 @@ export interface RuleSet {
   classes: Map<string, DetectionClass>;
   registry: Map<string, RegistryEntry>;
   components: ComponentEntry[];
+  /** Absent when the rules home has no declaration files snapshot (a vendored rule set that predates it). */
+  declarationList?: DeclarationList;
 }
 
 export interface Dependency {

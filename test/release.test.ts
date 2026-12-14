@@ -2,12 +2,33 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parse } from 'yaml';
+import { isMap, isSeq, parse, parseDocument } from 'yaml';
 import { bundledRulesDir, loadRuleSet } from '../src/rules/load.js';
 import { validateRuleFiles } from '../src/rules/validate.js';
 import type { RuleMeta } from '../src/types.js';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
+
+// Words LexCode's own copy never uses (the em dash is checked apart, in every file whole).
+const BANNED = [/\bhonest(ly|y)?\b/i, /complian(t|ce)/i];
+const DECLARATION_SNAPSHOT = 'declaration-files.snapshot.yml';
+
+/**
+ * The declaration files snapshot without its entries' patterns and contains values: file names and
+ * keys from outside (a COMPLIANCE.md glob, the privacyAndCompliance key), not LexCode's words. Every other
+ * string, comments, names, hint ids, when-texts and cases included, stays under the copy rules.
+ */
+function declarationSnapshotCopy(text: string): string {
+  const doc = parseDocument(text);
+  const entries = doc.get('files');
+  if (!isSeq(entries)) return text;
+  for (const e of entries.items) {
+    if (!isMap(e)) continue;
+    e.delete('patterns');
+    e.delete('contains');
+  }
+  return doc.toString();
+}
 const rulesDir = bundledRulesDir();
 
 interface Snapshot {
@@ -530,13 +551,35 @@ describe('release: the rule set is complete and well formed', () => {
     };
     for (const p of ['src', 'rules', 'docs', 'README.md', 'RELEASING.md']) walk(join(root, p));
     const emDash = String.fromCharCode(0x2014);
-    const banned = [/\bhonest(ly|y)?\b/i, /complian(t|ce)/i];
     const hits: string[] = [];
     for (const f of files) {
       const text = readFileSync(f, 'utf8');
       if (text.includes(emDash)) hits.push(`${f}: em dash`);
-      for (const re of banned) if (re.test(text)) hits.push(`${f}: ${re}`);
+      const copy = basename(f) === DECLARATION_SNAPSHOT ? declarationSnapshotCopy(text) : text;
+      for (const re of BANNED) if (re.test(copy)) hits.push(`${f}: ${re}`);
     }
     expect(hits).toEqual([]);
+  });
+
+  it('copy rules exempt only the declaration snapshot\'s patterns and contains', () => {
+    const snapshot = (name: string, when: string, pattern: string, contains: string): string =>
+      [
+        '# header',
+        'files:',
+        '- kind: k',
+        `  name: ${name}`,
+        '  patterns:',
+        `  - '${pattern}'`,
+        `  contains: ${contains}`,
+        '  hints:',
+        `    ships_mobile_app: ${when}`,
+        '',
+      ].join('\n');
+    const banned = (text: string): boolean => BANNED.some((re) => re.test(declarationSnapshotCopy(text)));
+    expect(banned(snapshot('A file', 'a key', '**/COMPLIANCE.md', 'privacyAndCompliance'))).toBe(false);
+    expect(banned(snapshot('Compliance records', 'a key', '**/a.md', 'x'))).toBe(true);
+    expect(banned(snapshot('A file', 'a compliance topic', '**/a.md', 'x'))).toBe(true);
+    expect(banned(snapshot('A file', 'a key', '**/a.md', 'x').replace('# header', '# compliant'))).toBe(true);
+    expect(banned('cases:\n  refused: [COMPLIANCE.md]\n')).toBe(true);
   });
 });
