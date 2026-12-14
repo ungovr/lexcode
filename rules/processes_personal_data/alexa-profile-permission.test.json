@@ -1,6 +1,10 @@
 {
   "manifest": {
     "manifestVersion": "1.0",
+    "privacyAndCompliance": {
+      "usesPersonalInfo": true,
+      "isChildDirected": false
+    },
     "permissions": [
       {
         "name": "alexa::profile:given_name:read"

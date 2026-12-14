@@ -12,10 +12,9 @@ rules:
     # gatekeeper about what the skill does, not a request for access.
     # The key is read only in an object directly under the top-level "manifest", and only as the JSON
     # literal true: false, the key elsewhere (a locale, the manifest itself), a string that quotes it and a
-    # near-miss name (usesPersonalInformation) are left out. The pattern does not name the object, since
-    # its key holds a word LexCode's copy rules keep out of every file under rules/ (test/release.test.ts),
-    # and the fixtures spell that key with a JSON escape (\u0069), which a JSON reader decodes to the
-    # real key. No other object under "manifest" carries usesPersonalInfo in Amazon's schema. isChildDirected is the declaration-only
+    # near-miss name (usesPersonalInformation) are left out. The pattern does not name the object: no
+    # other object under "manifest" carries usesPersonalInfo in Amazon's schema, and its key holds a word
+    # LexCode's copy rules keep out of a rule file (test/release.test.ts exempts it only in a fixture). isChildDirected is the declaration-only
     # serves_minors and has no rule.
     patterns:
       - pattern: |

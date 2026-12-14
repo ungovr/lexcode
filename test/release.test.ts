@@ -37,6 +37,22 @@ const LISTED_NAMES: Set<string> = (() => {
   return new Set(doc.files.flatMap((f) => [...f.patterns, ...(f.contains !== undefined ? [f.contains] : [])]));
 })();
 
+/**
+ * Outside schema key names a rule fixture may hold, exactly and case-sensitively: Amazon's Alexa skill manifest
+ * keeps its privacy answers under privacyAndCompliance. A fixture reads like the file it stands for; the copy
+ * rules guard LexCode's own wording, not another schema's keys. Every other occurrence of a banned stem stays
+ * checked, in a fixture too, and the token stays banned in a rule's .yml and everywhere else.
+ */
+const FIXTURE_SCHEMA_KEYS = ['privacyAndCompliance'];
+
+/** A JSON rule fixture under rules/ (`*.test.json`, `*.neg.test.json`) less the exact outside key names; other files whole. */
+function ruleFixtureCopy(path: string, text: string): string {
+  if (!path.startsWith(rulesDir + '/') || !path.endsWith('.test.json')) return text;
+  let out = text;
+  for (const k of FIXTURE_SCHEMA_KEYS) out = out.replace(new RegExp(`(?<![A-Za-z0-9_])${k}(?![A-Za-z0-9_])`, 'g'), '');
+  return out;
+}
+
 /** docs/what-it-reads.md less the code spans that quote a listed pattern or literal exactly; every other word stays checked. */
 function whatItReadsCopy(text: string): string {
   return text.replace(/`([^`\n]+)`/g, (span, inner: string) => (LISTED_NAMES.has(inner) ? '``' : span));
@@ -571,7 +587,7 @@ describe('release: the rule set is complete and well formed', () => {
           ? declarationSnapshotCopy(text)
           : f === join(root, 'docs', 'what-it-reads.md')
             ? whatItReadsCopy(text)
-            : text;
+            : ruleFixtureCopy(f, text);
       for (const re of BANNED) if (re.test(copy)) hits.push(`${f}: ${re}`);
     }
     expect(hits).toEqual([]);
@@ -604,5 +620,23 @@ describe('release: the rule set is complete and well formed', () => {
     expect(doc('A compliance record.')).toBe(true);
     expect(doc('`compliance`')).toBe(true);
     expect(doc('`**/COMPLIANCE.md` and `**/COMPLIANCE.txt`')).toBe(true);
+  });
+
+  it('copy rules exempt an outside schema key name, exactly, only in a rule fixture', () => {
+    const fixture = join(rulesDir, 'processes_personal_data', 'alexa-x.test.json');
+    const neg = join(rulesDir, 'processes_personal_data', 'alexa-x.neg.test.json');
+    const rule = join(rulesDir, 'processes_personal_data', 'alexa-x.yml');
+    const banned = (path: string, text: string): boolean => BANNED.some((re) => re.test(ruleFixtureCopy(path, text)));
+    const key = '{"manifest": {"privacyAndCompliance": {"usesPersonalInfo": true}}}';
+    expect(banned(fixture, key)).toBe(false);
+    expect(banned(neg, key)).toBe(false);
+    // The bare word, another case or a longer name in the same fixture is still caught.
+    expect(banned(fixture, key.replace('true}', 'true, "note": "a compliance flag"}'))).toBe(true);
+    expect(banned(fixture, '{"privacyandcompliance": {}}')).toBe(true);
+    expect(banned(fixture, '{"privacyAndComplianceX": {}}')).toBe(true);
+    expect(banned(fixture, '{"isExportCompliant": true}')).toBe(true);
+    // The token in a rule's .yml, or in a fixture outside rules/, is still caught.
+    expect(banned(rule, '# reads privacyAndCompliance')).toBe(true);
+    expect(banned(join(root, 'test', 'repos', 'x.test.json'), key)).toBe(true);
   });
 });

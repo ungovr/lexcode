@@ -10,6 +10,10 @@
       },
       "category": "KIDS_STORIES"
     },
+    "privacyAndCompliance": {
+      "usesPersonalInfo": false,
+      "isChildDirected": true
+    },
     "permissions": [
       {
         "name": "alexa::alerts:reminders:skill:readwrite"
