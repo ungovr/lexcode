@@ -1580,6 +1580,39 @@ Known gaps in the Windows package manifest rules:
   capabilities, so it may reach the microphone or location with none declared,
   and the absence of a capability shows nothing.
 
+### LTI tool configuration
+
+`lti-` rules read an LTI 1.3 tool configuration in Canvas's JSON form, the file
+a school's learning-platform administrator installs a tool from. It has no file
+name of its own, so every `.json` file in scope is handed to the rule, and a
+whole-file check for the key lets the engine skip, unparsed, each file that
+does not name it.
+`lti-privacy-level` reads the `"privacy_level"` of a Canvas extension, an
+object in the configuration's `"extensions"` array, as
+`processes_personal_data` when it is `public`, `name_only` or `email_only`:
+Canvas's configuration reference says `name_only` sends the person's name,
+`email_only` their email address, and `public` both and more. `anonymous`
+sends none of them and is left out.
+
+A privacy level is a signal, as a permission request or a capability is: it is
+what the tool asks the platform to send, not what the tool does with it. The
+key is read only on an extension object: the same key at the top of the file,
+under `"settings"`, in a placement or among `"custom_fields"` (a value the
+platform passes to the tool) sets no privacy level, and a string that quotes
+the key is not read.
+
+Known gaps in the LTI rule:
+
+- Canvas's LTI 1.1 tool record, with `"privacy_level"` at the top level (as in
+  Canvas's own import fixtures), is not read, and neither is the XML
+  configuration of an LTI 1.1 tool, which no source read describes.
+- A configuration that names `"privacy_level"` only past about 1 MB loses the
+  match with no notice in the rule (the whole-file check's reach, "A known gap:
+  a file over 1 MB").
+- The tool's `"scopes"` (the names and roles service, the grade services) are
+  not read. A scope that writes scores is a hint for `education_decisions`,
+  which code cannot show.
+
 ### Declaration files
 
 The record's `declaration_files` section lists the files on LexLint's activity

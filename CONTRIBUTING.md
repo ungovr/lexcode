@@ -138,6 +138,7 @@ C# and the MSBuild files carry a prefix as well:
 | C# | `cs-<what>` | `cs-<what>.yml`, `.test.cs`, `.neg.test.cs`; `languages: [csharp]` |
 | MSBuild | `msbuild-<what>` | `msbuild-<what>.yml`, fixtures `msbuild-<what>.test.csproj` and `.neg.test.csproj`; `languages: [generic]`, and `paths.include` lists the MSBuild names the rule reads (`*.csproj`, `*.props`, `*.nuspec`) and `msbuild-<what>.*` so the fixture is scanned |
 | Windows package manifest | `appx-<what>` | `appx-<what>.yml`, `.test.appxmanifest`, `.neg.test.appxmanifest`; `languages: [generic]`, and `paths.include` lists `Package.appxmanifest` and `appx-<what>.*` so the fixture is scanned |
+| LTI tool configuration (Canvas JSON) | `lti-<what>` | `lti-<what>.yml`, fixtures `lti-<what>.test.json` and `.neg.test.json`, each with its `.expect` file; `languages: [json]`, and `paths.include` lists `*.json`, since the configuration has no file name of its own, and `lti-<what>.*` |
 
 A C# rule is `lexcode.<activity-short>.cs-<what>` and an MSBuild rule is
 `lexcode.<activity-short>.msbuild-<what>`. A C# rule names a library API or a

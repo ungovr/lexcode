@@ -113,6 +113,12 @@ For packaged Windows apps lexcode reads, as text, `Package.appxmanifest`: the
 microphone and location device capabilities and the contacts capability the app
 declares. A capability inside an XML comment is not counted.
 
+### LTI tool configuration
+
+For tools that install into Canvas, lexcode reads the `"privacy_level"` of a
+Canvas extension in any `.json` file: `public`, `name_only` or `email_only`
+sends the person's name or email to the tool, and `anonymous` does not.
+
 ### Declaration files
 
 Some files exist to say what software does: an Android manifest, an Apple
