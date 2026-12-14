@@ -1,0 +1,32 @@
+{
+  "_metadata": {
+    "major_version": 1
+  },
+  "display_information": {
+    "name": "users:read.email",
+    "description": "Asks for users.profile:read in a later version"
+  },
+  "oauth_config": {
+    "redirect_urls": ["users:read.email"],
+    "scopes": {
+      "user": [
+        "users:read",
+        "users.profile:write",
+        "users:write"
+      ],
+      "bot": [
+        "users:read",
+        "chat:write",
+        "users:read.emails"
+      ]
+    }
+  },
+  "settings": {
+    "event_subscriptions": {
+      "bot_events": ["users:read.email", "users.profile:read"]
+    }
+  },
+  "scopes": {
+    "user": ["users:read.email", "users.profile:read"]
+  }
+}

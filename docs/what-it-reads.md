@@ -141,6 +141,14 @@ every site (`<all_urls>` or a `*` host) under `"host_permissions"`, or under
 `"permissions"` in a Manifest V2 extension. A web app manifest, also named
 `manifest.json`, is not read.
 
+### Slack app manifest
+
+For Slack apps lexcode reads the scopes a JSON `manifest.json` requests under
+`"oauth_config"`, for the bot or the user: `users:read.email` and
+`users.profile:read` (the email addresses and profiles of people in a
+workspace), and the `history` scopes of channels, private channels, direct
+messages and group direct messages.
+
 ### Declaration files
 
 Some files exist to say what software does: an Android manifest, an Apple

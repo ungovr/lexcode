@@ -1722,6 +1722,44 @@ Known gaps in the browser extension rule:
   `manifest.ts`) is read only where the generated `manifest.json` is kept in
   the repository.
 
+### Slack app manifest
+
+`slack-` rules read a Slack app manifest in its JSON form, `manifest.json`.
+Slack's app manifest reference gives the key: `"oauth_config"` holds
+`"scopes"`, and its `"bot"` and `"user"` arrays name the scopes the app
+requests on installation. Both arrays are read, and a scope is read only as
+an entry of one of them. A browser extension manifest is also named
+`manifest.json`, so both rules list `declaration_kinds: [slack_app_manifest]`,
+and an extension's own `"oauth2"` scopes, which hold Google scopes, give no
+match.
+
+- `slack-user-scopes`: `users:read.email` ("View email addresses of people in
+  a workspace", in Slack's scopes reference) or `users.profile:read` ("View
+  profile details about people in a workspace"), as
+  `processes_personal_data`. `users:read` alone (names and presence, without
+  the email field) and the write scopes are left out.
+- `slack-history-scopes`: `channels:history`, `groups:history`, `im:history`
+  or `mpim:history`, which read the messages of the public channels, private
+  channels, direct messages and group direct messages the app is added to, as
+  `records_text_chat`. `chat:write` (sending, not reading) and the read and
+  write scopes of the conversations themselves are left out.
+
+A scope is a signal, as an Android permission request is: the app asks for the
+access, and the request is not the use of it. A history scope asks to read
+messages, and keeping them is the activity, so the message says "may be". The
+same scope under an event subscription, a redirect URL or a top-level
+`"scopes"` is not read.
+
+Known gaps in the Slack rules:
+
+- A manifest kept as YAML (`manifest.yml`, the form Slack's own examples use),
+  or under another name, is not read, and neither is an app configured only on
+  Slack's app settings pages.
+- A Slack CLI project's `manifest.ts` or `manifest.json` written at deploy time
+  is read only where the JSON file is kept in the repository.
+- `chat:write` with a bot user is a hint for `automated_outreach`, which the
+  record names; it is not read.
+
 ### Declaration files
 
 The record's `declaration_files` section lists the files on LexLint's activity

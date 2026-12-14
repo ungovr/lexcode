@@ -1,0 +1,45 @@
+rules:
+  - id: lexcode.personal.slack-user-scopes
+    languages: [json]
+    severity: INFO
+    message: Requests the $S scope in a Slack app manifest, the grant to read the email addresses or profile details of people in a workspace, which may be processing personal data (processes_personal_data).
+    # Source: Slack's app manifest reference (https://docs.slack.dev/reference/app-manifest) and its scopes
+    # reference (https://docs.slack.dev/reference/scopes): "oauth_config.scopes" holds "bot" and "user", each
+    # an array of the scope names to request on installation, in a JSON or YAML manifest. users:read.email is
+    # "View email addresses of people in a workspace" (bot and user tokens, asked for with users:read), and
+    # users.profile:read "View profile details about people in a workspace".
+    # Signal strength, as an Android permission request is: the app asks for the access, and the request is
+    # not the use of it.
+    # Read only as an entry of "user" or "bot" under "oauth_config.scopes", so a browser extension manifest
+    # (also named manifest.json, with its own "oauth2" scopes) gives no match. users:read alone (names and
+    # presence, without the email field) is left out, as are the write scopes, a near-miss name, and the
+    # scope under another key (an event subscription, a redirect URL, a top-level "scopes").
+    patterns:
+      - pattern-either:
+          - pattern: |
+              {..., "oauth_config": {..., "scopes": {..., "user": [..., $S, ...], ...}, ...}, ...}
+          - pattern: |
+              {..., "oauth_config": {..., "scopes": {..., "bot": [..., $S, ...], ...}, ...}, ...}
+      - focus-metavariable: $S
+      - metavariable-regex:
+          metavariable: $S
+          regex: ^"(users:read\.email|users\.profile:read)"$
+    paths:
+      include:
+        - "manifest.json"
+        - "slack-user-scopes.*"
+      exclude:
+        - "**/example/**"
+        - "**/examples/**"
+        - "**/sample/**"
+        - "**/samples/**"
+        - "**/demo/**"
+        - "**/demos/**"
+    metadata:
+      activity: processes_personal_data
+      mentioned: performs
+      strength: signal
+      declaration_kinds: [slack_app_manifest]
+      definition: https://lexlint.io/activities/processes-personal-data
+      provenance: ungovr-original
+      license: MIT

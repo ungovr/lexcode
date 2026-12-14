@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Slack status sync",
+  "version": "1.0",
+  "permissions": ["identity", "storage", "users:read.email"],
+  "oauth2": {
+    "client_id": "1234567890.apps.example.com",
+    "scopes": ["users:read.email", "users.profile:read"]
+  }
+}

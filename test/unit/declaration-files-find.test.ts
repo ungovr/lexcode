@@ -152,8 +152,10 @@ describe('findDeclarationFiles on its own trees', () => {
     covered.sort();
     expect(covered).toEqual([
       'lexcode.chat.live-chat-script-tag',
+      'lexcode.chat.slack-history-scopes',
       'lexcode.distribute.msbuild-desktop-installer',
       'lexcode.personal.lti-privacy-level',
+      'lexcode.personal.slack-user-scopes',
       'lexcode.personal.webext-personal-data',
       'lexcode.personal.xcprivacy-linked-data',
       'lexcode.tracking.xcprivacy-tracking',

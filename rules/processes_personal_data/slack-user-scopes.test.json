@@ -1,0 +1,33 @@
+{
+  "_metadata": {
+    "major_version": 1,
+    "minor_version": 1
+  },
+  "display_information": {
+    "name": "Team directory"
+  },
+  "features": {
+    "bot_user": {
+      "display_name": "directory",
+      "always_online": false
+    }
+  },
+  "oauth_config": {
+    "redirect_urls": ["https://example.com/slack/auth"],
+    "scopes": {
+      "user": [
+        "users:read",
+        "users:read.email",
+        "users.profile:read"
+      ],
+      "bot": [
+        "chat:write",
+        "users:read.email"
+      ]
+    }
+  },
+  "settings": {
+    "org_deploy_enabled": false,
+    "socket_mode_enabled": true
+  }
+}
