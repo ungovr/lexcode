@@ -9,9 +9,10 @@
 # the activity's definition, read against the code, decides.
 #
 # To re-take it, from an UnGovr checkout:
-#   bin/declaration_files_snapshot.py write <this lexcode checkout>
+#   bin/venv-exec python bin/declaration_files_snapshot.py write <this lexcode checkout>
 # then commit this file here, and set lexcode_snapshot in UnGovr's list to the
-# digest the script prints. `check <checkout>` compares the two sides.
+# digest the script prints. `check <checkout>` compares the two sides. `from`
+# names the UnGovr commit, ending in -dirty when the list had uncommitted changes.
 #
 # DIGEST: SHA-256, as lower-case hex, of the UTF-8 bytes of the canonical JSON
 # of the mapping {version, dependency_dirs, files, cases} below (never from,
@@ -22,9 +23,9 @@
 #   hashlib.sha256(json.dumps(subset, sort_keys=True, separators=(",", ":"),
 #                  ensure_ascii=False).encode("utf-8")).hexdigest()
 
-from: "ungovr 113739696575"
-taken: "2026-12-13"
-digest: "e4ca7a7953426b36212272fbb2e05ffb5da7625d7fab9d5c6778db999c5c9df7"
+from: "ungovr 97fd3330508b"
+taken: "2026-12-14"
+digest: "8443869705571bc245afbd48328bfdbd7c1a924599ab7f590da569df0bcd5b68"
 
 version: 1
 dependency_dirs:
@@ -438,6 +439,17 @@ cases:
     'no':
     - shopify.app.toml
     - a/staging/shopify.app.toml.x
+  - glob: docs/**/MODEL_CARD.md
+    'yes':
+    - docs/MODEL_CARD.md
+    - docs/a/b/model_card.md
+    'no':
+    - docs/MODEL_CARD.md/x
+    - docs/a/MODEL_CARD.md/x.md
+    - docsMODEL_CARD.md
+    - xdocs/MODEL_CARD.md
+    - a/docs/MODEL_CARD.md
+    - Docs/MODEL_CARD.md
   refused:
   - ''
   - /abs/x.json
