@@ -113,6 +113,9 @@ function toRuleMeta(file: string, body: Obj): RuleMeta {
   if (Array.isArray(include) && include.length > 0 && include.every((p) => typeof p === 'string')) rule.include = include as string[];
   const exclude = isObj(body['paths']) ? body['paths']['exclude'] : undefined;
   if (Array.isArray(exclude) && exclude.length > 0 && exclude.every((p) => typeof p === 'string')) rule.exclude = exclude as string[];
+  const kinds = meta['declaration_kinds'];
+  // An empty list is a rule that reads every file of a format and no declaration as one: it is never named.
+  if (Array.isArray(kinds) && kinds.every((k) => typeof k === 'string')) rule.declarationKinds = kinds as string[];
   return rule;
 }
 

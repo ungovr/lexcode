@@ -63,6 +63,10 @@ export function validateRuleFiles(dir: string, rs: RuleSet): string[] {
       }
       if (md['license'] !== 'MIT') meta(rel, `metadata.license is ${String(md['license'])}; expected MIT`);
       if ('cwe' in md || 'cwe' in body) meta(rel, 'a rule must not carry a cwe key');
+      const kinds = md['declaration_kinds'];
+      if (kinds !== undefined && (!Array.isArray(kinds) || !kinds.every((k) => typeof k === 'string' && k !== ''))) {
+        meta(rel, 'metadata.declaration_kinds must be a list of declaration file kinds');
+      }
       if (md['replaces'] !== undefined && !Array.isArray(md['replaces'])) {
         meta(rel, 'metadata.replaces must be a list');
       }

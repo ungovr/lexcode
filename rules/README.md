@@ -1586,7 +1586,9 @@ Known gaps in the Windows package manifest rules:
 a school's learning-platform administrator installs a tool from. It has no file
 name of its own, so every `.json` file in scope is handed to the rule, and a
 whole-file check for the key lets the engine skip, unparsed, each file that
-does not name it.
+does not name it. The rule lists `declaration_kinds: [lti_tool_configuration]`,
+so the record names it only for a file listed as an LTI tool configuration,
+never for another kind's JSON file.
 `lti-privacy-level` reads the `"privacy_level"` of a Canvas extension, an
 object in the configuration's `"extensions"` array, as
 `processes_personal_data` when it is `public`, `name_only` or `email_only`:
@@ -1625,7 +1627,12 @@ directories. That is an upper bound: the include test folds case and reads only
 a pattern's last segment, so a rule can be named for a file the engine then
 skips, never left out for one it reads. A rule without
 `paths.include` reads every file of its languages, not the declaration as a
-declaration, and is not named. A rule written for a declaration file therefore
+declaration, and is not named. A rule whose `paths.include` reads every file
+of a format (`*.json`, `*.html`) lists the declaration file kinds it reads as
+declarations in `metadata.declaration_kinds` (`[lti_tool_configuration]`), and
+is named in a file's `read_by` only under those kinds; an empty list (`[]`) is
+a rule that reads no declaration as one. It is never left out under a kind it
+lists. A rule written for a declaration file therefore
 names it in `paths.include`, and a fixture repository,
 `test/repos/declaration-files/`, pins which rules read which file: a rule that
 comes to read one changes that file's expected `read_by` in

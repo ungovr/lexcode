@@ -83,6 +83,12 @@ export interface RuleMeta {
   include?: string[];
   /** The rule's `paths.exclude` patterns, when it has a non-empty list of them. */
   exclude?: string[];
+  /**
+   * `metadata.declaration_kinds`, when the rule lists them: the declaration file kinds it reads as declarations.
+   * A rule that carries it is named in a listed file's `read_by` only under these kinds, and never when it is
+   * empty (#15301).
+   */
+  declarationKinds?: string[];
 }
 
 export interface RegistryEntry {

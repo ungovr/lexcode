@@ -52,6 +52,13 @@ lexcode's rules are MIT, so anyone may use them for anything. One copied rule
 would end that for the whole set. Every rule says so in its metadata:
 `provenance: ungovr-original` and `license: MIT`.
 
+A rule whose `paths.include` reads every file of a format (`*.json`,
+`*.html`) lists the declaration file kinds it reads as declarations in
+`metadata.declaration_kinds` (`[lti_tool_configuration]`), and is named in a
+file's `read_by` only under those kinds; an empty list (`[]`) is a rule that
+reads no declaration as one. `test/unit/declaration-files-find.test.ts` fails
+when such a rule can be handed another kind's file and lists none.
+
 ## Adding a package to the component map
 
 The component map (`rules/components/npm.yml`, `pypi.yml`, `go.yml`,

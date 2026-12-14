@@ -494,7 +494,7 @@ describe.skipIf(!engineAvailable)('lexcode scan over test/repos/declaration-file
     const keys = Object.keys(rec);
     expect(keys.indexOf('declaration_files')).toBe(keys.indexOf('signals') + 1);
     const summary = stderr.split('\n')[0] as string;
-    expect(summary.endsWith('; 4 declaration files, 1 not read by LexCode')).toBe(true);
+    expect(summary.endsWith('; 4 declaration files, 2 not read by LexCode')).toBe(true);
     // A labelled dependency's declaration is still read, and its match counts as it does today.
     expect(rec.activities.find((a) => a.id === 'tracks_devices')?.evidence.map((e) => e.where)).toEqual(['third_party/sdk/PrivacyInfo.xcprivacy:5']);
   });

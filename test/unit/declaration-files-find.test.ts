@@ -97,6 +97,63 @@ describe('findDeclarationFiles on its own trees', () => {
     expect(findDeclarationFiles(root, ['src/app.py'], [], rs, new Set())).toEqual({ section: [], notices: [] });
   });
 
+  it('names a rule that lists declaration_kinds only under those kinds, and one that does not under every kind of the file', () => {
+    // A manifest.json that is a browser extension manifest and an LTI tool configuration at once.
+    const root = tree({ 'manifest.json': '{"manifest_version": 3, "extensions": [{"privacy_level": "public"}]}' });
+    const lti = rs.rules.find((r) => r.id === 'lexcode.personal.lti-privacy-level') as RuleMeta;
+    expect(lti.declarationKinds).toEqual(['lti_tool_configuration']);
+    const byKind = (rule: RuleMeta): Record<string, unknown> =>
+      Object.fromEntries(
+        findDeclarationFiles(root, ['manifest.json'], [rule], rs, new Set(['manifest.json'])).section.map((k) => [k.kind, k.files]),
+      );
+    expect(byKind(lti)).toEqual({
+      browser_extension_manifest: [{ path: 'manifest.json', read_by: [], note: NOT_READ }],
+      lti_tool_configuration: [{ path: 'manifest.json', read_by: ['lexcode.personal.lti-privacy-level'] }],
+    });
+    const { declarationKinds: _, ...unlisted } = lti;
+    expect(byKind(unlisted)).toEqual({
+      browser_extension_manifest: [{ path: 'manifest.json', read_by: ['lexcode.personal.lti-privacy-level'] }],
+      lti_tool_configuration: [{ path: 'manifest.json', read_by: ['lexcode.personal.lti-privacy-level'] }],
+    });
+    // An empty list reads no declaration as one (a chat widget rule over every HTML page).
+    expect(byKind({ ...lti, declarationKinds: [] })).toEqual({
+      browser_extension_manifest: [{ path: 'manifest.json', read_by: [], note: NOT_READ }],
+      lti_tool_configuration: [{ path: 'manifest.json', read_by: [], note: NOT_READ }],
+    });
+  });
+
+  it('a bundled rule that reads every file of an extension and can be handed another kind\'s file lists its declaration_kinds', () => {
+    const kinds = rs.declarationList?.kinds ?? [];
+    expect(kinds.length).toBeGreaterThan(0);
+    const known = new Set(kinds.map((k) => k.kind));
+    // One path per pattern, with each wildcard filled in: what a file of the kind is called.
+    const samples = kinds.flatMap((k) => k.patterns.map((p) => ({ kind: k.kind, last: p.split('/').pop() as string, path: p.replace(/^\*\*\//, '').replace(/\*\*\//g, '').replace(/\*/g, 'x') })));
+    const bare = /^(\*\*\/)?(\*\.[^*?/[\]{}]+)$/;
+    const covered: string[] = [];
+    const missing: string[] = [];
+    for (const r of rs.rules) {
+      for (const k of r.declarationKinds ?? []) expect(known.has(k), `${r.id} lists ${k}`).toBe(true);
+      const exts = (r.include ?? []).map((p) => bare.exec(p)?.[2]).filter((x): x is string => x !== undefined);
+      if (exts.length === 0) continue;
+      const named = new Set(readersOf([r], samples.map((s) => s.path)).keys());
+      // A kind whose own pattern is the rule's extension pattern (*.entitlements) is that rule's kind already.
+      const others = samples.filter((s) => named.has(s.path) && !exts.includes(s.last));
+      if (others.length === 0) continue;
+      covered.push(r.id);
+      if (r.declarationKinds === undefined) missing.push(`${r.id}: ${others.map((s) => `${s.kind} (${s.path})`).join(', ')}`);
+    }
+    expect(missing).toEqual([]);
+    covered.sort();
+    expect(covered).toEqual([
+      'lexcode.chat.live-chat-script-tag',
+      'lexcode.distribute.msbuild-desktop-installer',
+      'lexcode.personal.lti-privacy-level',
+      'lexcode.personal.xcprivacy-linked-data',
+      'lexcode.tracking.xcprivacy-tracking',
+      'lexcode.tracking.xcprivacy-tracking-domains',
+    ]);
+  });
+
   it('docs/what-it-reads.md names every pattern and literal of the list', () => {
     const doc = readFileSync(join(PACKAGE_RULES, '..', 'docs', 'what-it-reads.md'), 'utf8');
     for (const k of rs.declarationList?.kinds ?? []) {
