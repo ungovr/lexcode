@@ -1845,6 +1845,45 @@ Known gaps in the Apps Script rules:
 - A Gmail send scope is a hint for `sends_commercial_email`, which the record
   names; it is not read.
 
+### SMART App Launch configuration
+
+`smart-` rules read a FHIR server's SMART App Launch configuration, the JSON
+file a server publishes at its base URL with `/.well-known/smart-configuration`
+appended (HL7's SMART App Launch v2.2.0 conformance page). Its
+`"scopes_supported"` is the "Array of scopes a client may request", and "The
+server SHALL support all scopes listed here". The file has no extension, so no
+language the engine parses reaches it, and the rule is `generic`, over the
+text: a scope is read only as a whole string inside a `"scopes_supported"`
+array, from its `[` to the first `]`.
+
+- `smart-patient-scopes`: a `patient/` scope, as `processes_personal_data`.
+  The guide's scopes page says "Patient-specific scopes allow access to
+  specific data about a single patient". A scope names a resource type or `*`,
+  then the v2 permissions, "a subset of the in-order string `.cruds`", or the
+  v1 `.read`, `.write` or `.*` that servers "SHOULD process" for backwards
+  compatibility, and may end in a query string (`?category=...`).
+  `openid`, `fhirUser`, `profile`, `launch` ("Permission to obtain launch
+  context when app is launched from an EHR"), `launch/patient` ("ask for a
+  patient to be selected at launch time") and `offline_access` ("Request a
+  `refresh_token`") are left out.
+
+A scope here is a signal, as an Android permission request is: the server
+offers the access to apps, and an offer is not the use of it. A near-miss name
+(`patient`, a scope with no permissions, the out-of-order `.dus` the page gives
+as invalid), a `patient/` scope under another key or in another string, and
+the `permission-patient` capability are not read.
+
+Known gaps in the SMART rules:
+
+- `user/` scopes ("access to specific data that a user can access") and
+  `system/` scopes ("data that a client system is directly authorized to
+  access") are not matched. The data either reaches can be about patients.
+- A configuration kept under another name (`smart-configuration.json`), or
+  built by the server's code rather than kept as a file, is not read.
+- The file being present is a hint for `handles_health_records`, a
+  declaration-only activity, which the record's `declaration_files` section
+  names; no rule reads it.
+
 ### Declaration files
 
 The record's `declaration_files` section lists the files on LexLint's activity

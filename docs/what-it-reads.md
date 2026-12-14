@@ -164,6 +164,14 @@ and the Gmail scopes that read mail, among the `"oauthScopes"` the project
 asks for. Drive alone, the Gmail send scope, and the Gmail scopes that manage
 drafts or edit labels, are not counted.
 
+### SMART App Launch configuration
+
+For FHIR servers lexcode reads, as text, `.well-known/smart-configuration`:
+the patient-level scopes (`patient/` and a resource type or `*`, with v1 or v2
+permissions) listed in its `"scopes_supported"` array. `user/` and `system/`
+scopes, and `openid`, `launch` and the other identity and launch scopes, are
+not counted.
+
 ### Declaration files
 
 Some files exist to say what software does: an Android manifest, an Apple

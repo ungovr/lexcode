@@ -1,0 +1,47 @@
+rules:
+  - id: lexcode.personal.smart-patient-scopes
+    languages: [generic]
+    severity: INFO
+    message: Offers the $SCOPE patient-level scope in a SMART App Launch configuration (scopes_supported), access an app may request to data about a single patient, which may be processing personal data (processes_personal_data).
+    # Source: HL7's SMART App Launch v2.2.0 conformance page (https://hl7.org/fhir/smart-app-launch/conformance.html):
+    # a FHIR server publishes its configuration at its base URL with "/.well-known/smart-configuration"
+    # appended, as application/json, and "scopes_supported" is the RECOMMENDED "Array of scopes a client
+    # may request"; "The server SHALL support all scopes listed here". The scope grammar is the same
+    # guide's scopes and launch context page (https://hl7.org/fhir/smart-app-launch/scopes-and-launch-context.html):
+    # "Patient-specific scopes allow access to specific data about a single patient". A scope names a
+    # resource type or *, then the v2 permissions, "a subset of the in-order string .cruds", or the v1
+    # .read, .write or .* that servers "SHOULD process" for backwards compatibility, and may carry "a
+    # query string suffix ... starting with ?" (patient/Observation.rs?category=...|laboratory).
+    # Signal strength, as an Android permission request is: the server offers the access to apps, and an
+    # offer is not the use of it.
+    # The engine has no parser for a file with no extension, so this is a generic rule over the text,
+    # two terms that must both hold: a "scopes_supported" array, from its [ to the first ], and a string in
+    # it that is a whole patient/ scope in that grammar. openid, fhirUser, profile, launch ("Permission to
+    # obtain launch context when app is launched from an EHR"), launch/patient ("ask for a patient to be
+    # selected at launch time") and offline_access ("Request a refresh_token") are left out, as are a
+    # near-miss name (patient, patient/Observation with no permissions, the out-of-order .dus the page
+    # gives as invalid, xpatient/), a patient/ scope under another key (scopes) or in another string,
+    # and the permission-patient capability. user/ and system/ scopes are not matched: rules/README.md
+    # lists them as known gaps, since data a user or a client system may access can be about patients.
+    patterns:
+      - pattern-regex: '"scopes_supported"\s*+:\s*+\[[^\]]*+\]'
+      - pattern-regex: '(?<![\w"\\])"(?P<SCOPE>patient/(?:\*|[A-Za-z]++)\.(?:read|write|\*|(?=[cruds])c?r?u?d?s?)(?:\?[^"\s]*+)?)"'
+      - focus-metavariable: $SCOPE
+    paths:
+      include:
+        - "**/.well-known/smart-configuration"
+        - "smart-patient-scopes.*"
+      exclude:
+        - "**/example/**"
+        - "**/examples/**"
+        - "**/sample/**"
+        - "**/samples/**"
+        - "**/demo/**"
+        - "**/demos/**"
+    metadata:
+      activity: processes_personal_data
+      mentioned: performs
+      strength: signal
+      definition: https://lexlint.io/activities/processes-personal-data
+      provenance: ungovr-original
+      license: MIT
