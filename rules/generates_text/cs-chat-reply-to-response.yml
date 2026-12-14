@@ -134,10 +134,10 @@ rules:
               regex: &text-address '^(?:(?:System\.)?[Ss]tring\.Format\(\s*)?(?:\$@?|@\$?)?"https://(?:api\.openai\.com/v1/(?:chat/completions|completions|responses)|api\.anthropic\.com/v1/messages|api\.mistral\.ai/v1/chat/completions|api\.groq\.com/openai/v1/chat/completions|api\.deepseek\.com/(?:v1/)?chat/completions)/?(?:\?(?:[^"{]|\{(?:[^{}"]|"[^"]*")*\}|"\s*\+\s*(?:[^"]|"[^"]*")*?\s*\+\s*\$?@?")*(?:"\s*\+(?:[^"]|"[^"]*")*|\{(?:[^{}"]|"[^"]*")*)?)?(?:"\s*(?:,.*\))?)?$'
       # The address held in a local (declared or assigned before the send in the same block) or
       # in a member of the same class (a field, a const, an expression-bodied property or an
-      # auto-property), and sent by that name. The var form also reads a typed local, and a field
-      # is read without a holder of its own: the holders that named them changed no fixture or
-      # probe and were dropped (#13531 R3). The assignment and settable-property holders are each
-      # pinned in *.test.built.cs.
+      # auto-property), and sent by that name. The var form also reads a typed local, so the holder
+      # that named one changed no fixture or probe and was dropped (#13531 R3). The var form reads
+      # a field only above the action, so the class-wide field holder stays (#13531 review). The
+      # assignment, settable-property and field-below holders are each pinned in *.test.built.cs.
       - patterns:
           - pattern-either: &text-holders
               - pattern-inside: |
@@ -146,6 +146,8 @@ rules:
               - pattern-inside: |
                   $URL = $ADDR;
                   ...
+              - pattern-inside: |
+                  class $CLASS { ... $TYPE $URL = $ADDR; ... }
               - pattern-inside: |
                   class $CLASS { ... $TYPE $URL => $ADDR; ... }
               - pattern-inside: |

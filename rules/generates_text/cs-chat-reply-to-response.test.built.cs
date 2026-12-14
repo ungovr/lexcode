@@ -1,11 +1,12 @@
-// lexcode-expect: 9
+// lexcode-expect: 10
 // A hosted text model called with HttpClient at an address built by interpolation, concatenation
 // or string.Format, its reply sent back from a controller action (#13205 B1): a local interpolated
 // with a query value and posted, a local joined from a base const in a request message, a local
 // formatted and posted as JSON, an address joined at the call, and a field, an expression-bodied
 // property and an auto-property of the controller that hold one, each posted; a local declared
 // with no value and assigned one before the send, and a settable auto-property that holds one
-// (#13531 R3: each has a holder pattern of its own, and deleting it fails this fixture).
+// (#13531 R3: each has a holder pattern of its own, and deleting it fails this fixture); and a
+// field declared below the action that posts to it (#13531 review: the class-wide field holder).
 using System.Net.Http;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
@@ -80,4 +81,16 @@ public class BuiltChatController(HttpClient http) : ControllerBase
         var r = await http.PostAsync(GroqUrl, body);
         return Ok(await r.Content.ReadAsStringAsync());
     }
+}
+
+public class FieldBelowChatController(HttpClient http) : ControllerBase
+{
+    public async Task<IActionResult> Ask(HttpContent body)
+    {
+        var r = await http.PostAsync(_chatUrl, body);
+        return Ok(await r.Content.ReadAsStringAsync());
+    }
+
+    private static string Version = "2024-10-01";
+    private readonly string _chatUrl = $"https://api.openai.com/v1/chat/completions?api-version={Version}";
 }

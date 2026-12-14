@@ -8,6 +8,7 @@
 // phrase), an action whose body is one using or if statement that stores the reply, a lone
 // statement of every other kind the sink's keyword list names that stores it (#13531 R2), and a
 // reply returned as an anonymous object from a lone try (a known gap, #13531 R1).
+using System.Collections.Generic;
 using System.Net.Http;
 using Microsoft.AspNetCore.Mvc;
 using OpenAI.Chat;
@@ -166,14 +167,15 @@ public class StoredReplyController(HttpClient http, ChatClient client, IReplySto
         }
     }
 
+    // A lone loop compiles as a whole action body only in an iterator (#13531 review).
     [HttpPost("foreach")]
-    public async Task<IActionResult> StoredForeach(HttpContent[] bodies)
+    public async IAsyncEnumerable<string> StoredForeach(HttpContent[] bodies)
     {
         foreach (var body in bodies)
         {
             var r = await http.PostAsync("https://api.openai.com/v1/chat/completions", body);
             await db.SaveAsync(await r.Content.ReadAsStringAsync());
-            return NoContent();
+            yield break;
         }
     }
 
@@ -255,13 +257,13 @@ public class StoredReplyController(HttpClient http, ChatClient client, IReplySto
     }
 
     [HttpPost("await-foreach")]
-    public async Task<IActionResult> StoredAwaitForeach(IAsyncEnumerable<HttpContent> bodies)
+    public async IAsyncEnumerable<string> StoredAwaitForeach(IAsyncEnumerable<HttpContent> bodies)
     {
         await foreach (var body in bodies)
         {
             var r = await http.PostAsync("https://api.openai.com/v1/chat/completions", body);
             await db.SaveAsync(await r.Content.ReadAsStringAsync());
-            return NoContent();
+            yield break;
         }
     }
 
