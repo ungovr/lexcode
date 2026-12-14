@@ -1,0 +1,35 @@
+{
+  "manifest": {
+    "manifestVersion": "1.0",
+    "privacyAndCompliance": {
+      "usesPersonalInfo": true,
+      "isChildDirected": false
+    },
+    "permissions": [
+      {
+        "name": "alexa::profile:given_name:read"
+      },
+      {
+        "name": "alexa::alerts:reminders:skill:readwrite"
+      },
+      {
+        "name": "alexa::profile:email:read"
+      },
+      {
+        "name": "alexa::devices:all:address:full:read"
+      },
+      {
+        "name": "alexa:devices:all:address:country_and_postal_code:read"
+      },
+      {
+        "name": "alexa::devices:all:address:country_and_postal_code:read"
+      },
+      {
+        "name": "alexa::devices:all:geolocation:read"
+      },
+      {
+        "name": "alexa::profile:mobile_number:read"
+      }
+    ]
+  }
+}

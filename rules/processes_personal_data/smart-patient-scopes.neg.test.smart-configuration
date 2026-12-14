@@ -1,0 +1,9 @@
+{
+  "issuer": "https://ehr.example.org",
+  "authorization_endpoint": "https://ehr.example.org/auth/authorize",
+  "token_endpoint": "https://ehr.example.org/auth/token",
+  "scopes_supported": ["openid", "fhirUser", "profile", "launch", "launch/patient", "offline_access", "patient", "patient/Observation", "patient/Observation.dus", "xpatient/*.rs"],
+  "scopes": ["patient/*.rs", "patient/Observation.read"],
+  "capabilities": ["launch-standalone", "client-public"],
+  "patient_scopes_note": "patient/*.cruds"
+}

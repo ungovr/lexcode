@@ -10,8 +10,9 @@ UnGovr and MIT licensed. The recall table below is measured against the truth
 sets, per activity.
 
 <!-- recall:start -->
-Measured 2026-11-16 over the UnGovr monorepo, 15 pinned starter templates and 6 real apps,
-against answer keys, each read by an agent that had not seen the rules.
+Measured 2026-12-14 over the UnGovr monorepo, 15 pinned starter templates and 6 real apps,
+against answer keys, each read by an agent that had not seen the rules for
+its language.
 Found counts evidence of either kind for the activity or its family; signal
 only counts the misses where lexcode showed a worth-a-look row and nothing
 stronger. Recall is printed, never gated.
@@ -22,21 +23,21 @@ stronger. Recall is printed, never gated.
 | `automated_outreach` | 8 | 7 | 0 | zero-to-production |
 | `crawls_web` | 5 | 3 | 1 | penny-bot, moodle |
 | `deploys_chatbot` | 4 | 2 | 0 | canvas-android, nopcommerce |
-| `distributes_software_product` | 12 | 7 | 2 | nowinandroid, eshop, clean-architecture-swiftui, canvas-android, wikipedia-ios |
+| `distributes_software_product` | 12 | 8 | 2 | nowinandroid, clean-architecture-swiftui, canvas-android, wikipedia-ios |
 | `generates_content` | 6 | 4 | 0 | canvas-android, moodle |
 | `generates_images` | 1 | 0 | 0 | moodle |
 | `generates_text` | 5 | 3 | 0 | canvas-android, moodle |
 | `operates_social_platform` | 8 | 0 | 6 | symfony-demo, realworld-axum-sqlx, canvas-android, lemmy, moodle, nopcommerce, sakai, wikipedia-ios |
 | `processes_biometrics` | 1 | 1 | 0 |  |
-| `processes_personal_data` | 21 | 20 | 0 | penny-bot |
+| `processes_personal_data` | 21 | 21 | 0 |  |
 | `processes_voice` | 4 | 3 | 1 | moodle |
 | `records_calls` | 3 | 1 | 0 | monorepo, sakai |
-| `records_text_chat` | 5 | 2 | 0 | eshop, penny-bot, moodle |
-| `ships_consumer_interface` | 19 | 0 | 9 | vercel-chatbot, nextjs-subscription-payments, obytes-expo, full-stack-fastapi, bullet-train, spring-petclinic, nowinandroid, symfony-demo, wave, eshop, clean-architecture, clean-architecture-swiftui, penny-bot, zero-to-production, canvas-android, moodle, nopcommerce, sakai, wikipedia-ios |
+| `records_text_chat` | 5 | 3 | 0 | eshop, moodle |
+| `ships_consumer_interface` | 18 | 0 | 9 | vercel-chatbot, nextjs-subscription-payments, obytes-expo, full-stack-fastapi, bullet-train, spring-petclinic, nowinandroid, symfony-demo, wave, eshop, clean-architecture, clean-architecture-swiftui, zero-to-production, canvas-android, moodle, nopcommerce, sakai, wikipedia-ios |
 | `ships_encryption` | 7 | 5 | 0 | penny-bot, zero-to-production |
 | `ships_mobile_app` | 7 | 7 | 0 |  |
 | `statutory_requests` | 1 | 0 | 1 | monorepo |
-| `tracks_devices` | 8 | 6 | 0 | sakai, wikipedia-ios |
+| `tracks_devices` | 8 | 7 | 0 | sakai |
 | `trains_models` | 1 | 0 | 0 | moodle |
 <!-- recall:end -->
 
@@ -1491,6 +1492,556 @@ Known gaps in the configuration rules:
   checked into the tree, so a vendored SDK's own privacy manifest or usage
   strings can match as the app's. Of the Apple dependency folders, only `Pods/`
   and `Carthage/` are skipped.
+
+### Android manifest
+
+The `android-manifest-` rules read an `AndroidManifest.xml` as XML. A launcher
+activity is read by `android-manifest-launcher` as `ships_mobile_app`, and four
+rules read the permissions the app requests, in a `<uses-permission>` or
+`<uses-permission-sdk-23>` element:
+
+- `android-manifest-record-audio`: `RECORD_AUDIO`, as `processes_voice`.
+  `MODIFY_AUDIO_SETTINGS` and `CAPTURE_AUDIO_OUTPUT` are left out.
+- `android-manifest-ad-id`: Google Play services' `AD_ID` and the Privacy
+  Sandbox's `ACCESS_ADSERVICES_AD_ID`, the advertising ID, as `tracks_devices`.
+  `ACCESS_ADSERVICES_ATTRIBUTION` carries no device identifier and is left out,
+  as SKAdNetwork attribution is on iOS.
+- `android-manifest-biometric`: `USE_BIOMETRIC` and `USE_FINGERPRINT`, the
+  device biometric prompt, as `processes_biometrics`. `CAMERA` is left out.
+- `android-manifest-personal-data`: fine, coarse and background location,
+  `READ_CONTACTS`, the body sensors and every Health Connect read or write
+  permission (`android.permission.health.READ_*` and `WRITE_*`), as
+  `processes_personal_data`. `CAMERA`, `READ_EXTERNAL_STORAGE`, `READ_CALENDAR`
+  and `ACTIVITY_RECOGNITION` are left out, as the Info.plist rule leaves out the
+  camera, photos, calendars and motion.
+
+A permission request is a signal, as a usage description is: it shows that the
+app asks for an API, not that it calls it, and the code rules carry the
+evidence. The launcher activity stays evidence, because an app with one is a
+mobile app. An element marked `tools:node="remove"` or `"removeAll"` is the app
+turning down a permission a library would add (Now in Android removes `AD_ID`
+this way), so it requests nothing and no rule matches it. A `<permission>`
+element defines a permission for other apps to request and is not read either.
+The engine matches the attributes in any order and beside any others
+(`android:maxSdkVersion`, `tools:ignore`).
+
+Known gaps in the Android manifest rules:
+
+- The removal is read only with the literal `tools:` prefix. A manifest that
+  binds the tools namespace to another prefix and removes a permission with
+  `t:node="remove"` or `t:node="removeAll"` still gives a signal.
+- A `<uses-permission>` nested inside `<application>`, rather than directly in
+  `<manifest>`, still matches.
+- A vendored manifest (`third_party/.../AndroidManifest.xml`) is read as the
+  app's own.
+- `tools:node="remove"` is honored only on the same element. A removal in the
+  app's manifest does not cancel a request for the same permission in another
+  manifest the scan reads, a library module's or a build type's
+  (`src/debug/AndroidManifest.xml`).
+- The merged manifest is not read. A library adds its own permissions at build
+  time, with no line in the app's tree: Now in Android's manifest notes that
+  Firebase adds `AD_ID` and the Privacy Sandbox permissions, and an app that
+  does not remove them requests them unseen.
+- `SEND_SMS` (`sends_automated_texts`) and `CALL_PHONE`
+  (`places_automated_calls`) have no rule. Neither id is in the registry
+  snapshot this rule set pins (1.15); both wait for the snapshot to move
+  (#15346).
+
+### Windows package manifest
+
+`appx-` rules read a Windows `Package.appxmanifest`, the manifest an MSIX
+package is built from, as `generic` text, since the engine's `xml` language
+reads no `.appxmanifest` file. Two rules read the capabilities the app declares
+under `<Capabilities>`, from Microsoft's app capability declarations:
+
+- `appx-microphone`: the microphone device capability,
+  `<DeviceCapability Name="microphone"/>`, as `processes_voice`. The webcam
+  capability is the video feed only and is left out.
+- `appx-personal-data`: the location device capability,
+  `<DeviceCapability Name="location"/>`, and the contacts capability,
+  `<uap:Capability Name="contacts"/>`, as `processes_personal_data`. The
+  Pictures library (`picturesLibrary`) and the network capabilities
+  (`internetClient`, `internetClientServer`) are left out.
+
+A capability declaration is a signal, as an Android permission request and a
+usage description are: it shows that the app asks for the device or the data,
+not that it uses it, and the code rules carry the evidence. Each name is
+matched only on the element Microsoft documents for it, with the `Name`
+attribute in either quote and beside any other attribute, and an element inside
+an XML comment declares nothing. `msbuild-desktop-installer` reads the same
+file's `<Identity>` as `distributes_software_product`; these rules read only
+the capabilities.
+
+Known gaps in the Windows package manifest rules:
+
+- The contacts capability is matched under the `uap:` prefix the
+  documentation and Visual Studio write. A manifest that binds the same
+  namespace to another prefix is not read.
+- Other capabilities that reach the person's data have no rule: the
+  appointments store (`appointments`), the person's name and picture
+  (`userAccountInformation`), phone calls and chat (`phoneCall`, `chat`), and
+  the restricted capabilities (`contactsSystem`, `locationHistory` and the
+  rest), as the Android rule leaves out the calendar.
+- A packaged desktop app that runs at full trust (`runFullTrust`, as eShop's
+  MAUI heads do) is advised, not required, to declare the privacy-sensitive
+  capabilities, so it may reach the microphone or location with none declared,
+  and the absence of a capability shows nothing.
+
+### LTI tool configuration
+
+`lti-` rules read an LTI 1.3 tool configuration in Canvas's JSON form, the file
+a school's learning-platform administrator installs a tool from. It has no file
+name of its own, so every `.json` file in scope is handed to the rule, and a
+whole-file check for the key lets the engine skip, unparsed, each file that
+does not name it. The rule lists `declaration_kinds: [lti_tool_configuration]`,
+so the record names it only for a file listed as an LTI tool configuration,
+never for another kind's JSON file.
+`lti-privacy-level` reads the `"privacy_level"` of a Canvas extension, an
+object in the configuration's `"extensions"` array, as
+`processes_personal_data` when it is `public`, `name_only` or `email_only`:
+Canvas's configuration reference says `name_only` sends the person's name,
+`email_only` their email address, and `public` both and more. `anonymous`
+sends none of them and is left out.
+
+A privacy level is a signal, as a permission request or a capability is: it is
+what the tool asks the platform to send, not what the tool does with it. The
+key is read only on an extension object: the same key at the top of the file,
+under `"settings"`, in a placement or among `"custom_fields"` (a value the
+platform passes to the tool) sets no privacy level, and a string that quotes
+the key is not read.
+
+Known gaps in the LTI rule:
+
+- The rule reads any `.json` whose `"extensions"` entries carry a
+  `"privacy_level"`, without checking that the file is otherwise an LTI tool
+  configuration.
+- Canvas's LTI 1.1 tool record, with `"privacy_level"` at the top level (as in
+  Canvas's own import fixtures), is not read, and neither is the XML
+  configuration of an LTI 1.1 tool, which no source read describes.
+- A configuration that names `"privacy_level"` only past about 1 MB loses the
+  match (the whole-file check's reach, "A known gap: a file over 1 MB"). The
+  scan's large-file notice fires for any `.json` over 1 MB, since this rule
+  reads every one.
+- The tool's `"scopes"` (the names and roles service, the grade services) are
+  not read. A scope that writes scores is a hint for `education_decisions`,
+  which code cannot show.
+
+### App Store privacy answers kept by fastlane
+
+`fastlane-` rules read `app_privacy_details.json`, the file fastlane's
+`upload_app_privacy_details_to_app_store` action writes (by default under
+`fastlane/`) so an app's answers to Apple's App Privacy questions can be kept
+in source control and uploaded again. fastlane's "Uploading App Privacy
+Details" page gives the format: an array with one object per collected data
+type, each with a `"category"`, its `"purposes"` and its `"data_protections"`,
+which hold `DATA_LINKED_TO_YOU` or `DATA_NOT_LINKED_TO_YOU` and may hold
+`DATA_USED_TO_TRACK_YOU`. An app that collects nothing writes one object whose
+`"data_protections"` is `["DATA_NOT_COLLECTED"]`.
+
+- `fastlane-privacy-linked`: a data type marked `DATA_LINKED_TO_YOU`, as
+  `processes_personal_data`, one match per type at its category. A type that
+  is not linked is the definition's anonymous exclusion and is left out, as is
+  "data not collected".
+- `fastlane-privacy-tracking`: a data type marked `DATA_USED_TO_TRACK_YOU`, as
+  `tracks_devices`, linked or not. A type marked linked but not tracking is
+  left out.
+
+The answers are evidence, as the privacy manifest's linked data types and
+`NSPrivacyTracking` are: they are the developer's own statement to the App
+Store about what the app collects, not a request for access. A value is read
+only in an entry's `"data_protections"` array beside a `"category"`, and only
+in an entry that is a direct element of the root array, where fastlane reads
+the answers; the same value under `"purposes"` or another key, as a bare
+string, or in an object nested inside an entry, is not read. The rules read
+`app_privacy_details.json` in any directory, while the declaration files list
+names it only under `fastlane/`, so a copy elsewhere can give a match without
+a `declaration_files` entry. A fixture pairs `DATA_USED_TO_TRACK_YOU` with
+`DATA_NOT_LINKED_TO_YOU`, a robustness case fastlane's own example does not
+show.
+
+Known gaps in the fastlane rules:
+
+- A root array that holds an array, which fastlane never writes, is read as
+  holding no answers.
+- A file written under another name (the action's `json_path` option reads it
+  from anywhere) is not read, and neither is the answer set kept only in App
+  Store Connect.
+- The purposes (`THIRD_PARTY_ADVERTISING`, `ANALYTICS` and the rest) are not
+  read: a type used for advertising but not marked for tracking is read only
+  as linked or not.
+
+### Alexa skill manifest
+
+`alexa-` rules read an Alexa skill's `skill.json` (in an ASK CLI project,
+`skill-package/skill.json`), the manifest a skill is certified and published
+from. Amazon's skill manifest schema gives the keys both rules read, under the
+top-level `"manifest"`:
+
+- `alexa-uses-personal-info`: `"usesPersonalInfo": true` in the manifest's
+  privacy answers object, and only there (the key in another object of the
+  manifest is not read), as `processes_personal_data`. It is the developer's
+  answer to certification that the skill uses the customer's personal
+  information, and so evidence, as the privacy manifest's linked data types are.
+  `false` is left out.
+- `alexa-profile-permission`: a `"permissions"` entry whose `"name"` is a
+  customer profile permission (`alexa::profile:name:read`, `given_name`,
+  `email`, `mobile_number`), a device address permission (the full address, or
+  the country and postal code, which Amazon spells `alexa:devices:...` with one
+  colon, and which is read with one colon or two) or
+  `alexa::devices:all:geolocation:read`, as `processes_personal_data`. Every
+  other name is read only with two colons. A permission is a signal, as an
+  Android permission request is: the skill asks for the data, and the request is
+  not the use of it. Reminders, notifications and push notifications are left
+  out.
+
+A key or permission name is read only where the schema puts it: the same text
+in a locale string, under an event subscription or in another field is not
+read. `isChildDirected` is the declaration-only `serves_minors` and has no
+rule; the record's hint names it.
+
+Known gaps in the Alexa rules:
+
+- `alexa::person_id:read` (the identifier of a recognized speaker) and the
+  Smart Properties unit and endpoint identifiers are not read.
+- A skill configured only in the developer console, with no `skill.json` in
+  the repository, is not read, and neither is a manifest under another name.
+- That a skill is a voice interface (`processes_voice`) and `allowsPurchases`
+  are not read; the record's hints name them.
+
+### Browser extension manifest
+
+`webext-` rules read a browser extension's `manifest.json`, for Chrome,
+Firefox and the other browsers that take the same format. Chrome's manifest
+reference and MDN's `permissions` page give the keys: `"permissions"`, an array
+of API permission names at the top of the file, and host access as match
+patterns, under `"host_permissions"` in Manifest V3 and in `"permissions"`
+itself in Manifest V2; the rule reads host patterns in either key under any
+manifest version. A Slack app manifest and a web app manifest are also named
+`manifest.json`, so the rule lists `declaration_kinds:
+[browser_extension_manifest]` and reads a key only in an object that holds
+`"manifest_version"`, which every extension manifest carries and neither of the
+others does.
+
+- `webext-personal-data`: `history` or `cookies` in `"permissions"`, or
+  access to every site (`<all_urls>`, which matches any URL of a permitted
+  scheme, or a `*` host with any path: `*://*/*`, `https://*/*`,
+  `http://*/*`, `https://*/api/*`, since Chrome's match patterns page says
+  that for host permissions "the path is required but ignored") in
+  `"host_permissions"` or `"permissions"`, as `processes_personal_data`.
+  `cookies` carries no install warning in Chrome's permissions list, and
+  reaches only the hosts the manifest also grants.
+  `storage`, `activeTab` (the current tab, granted on the person's own click)
+  and a single named host are left out.
+
+A permission is a signal, as an Android permission request is: the extension
+asks for the access, and the request is not the use of it. The same strings
+under another key (a content script's `"matches"`, a web-accessible resource),
+in a nested object or in a web app manifest are not read.
+
+Known gaps in the browser extension rule:
+
+- The object holding `"manifest_version"` may sit at any depth, so a
+  look-alike nested in another JSON file, with `"manifest_version"` and a
+  `"permissions"` array, is read as a manifest.
+- `"optional_permissions"` and `"optional_host_permissions"`, asked for while
+  the extension runs, are not read, and neither is `tabs` (the URL and title of
+  every tab) or `webRequest`.
+- Access to every site through a content script's `"matches"` alone is not
+  read: it is a hint for `aggregates_content` and `crawls_web`, which the
+  record names.
+- A manifest generated at build time (by a bundler plugin from a
+  `manifest.ts`) is read only where the generated `manifest.json` is kept in
+  the repository.
+
+### Slack app manifest
+
+`slack-` rules read a Slack app manifest in its JSON form, `manifest.json`.
+Slack's app manifest reference gives the key: `"oauth_config"` holds
+`"scopes"`, and its `"bot"` and `"user"` arrays name the scopes the app
+requests on installation. Both arrays are read, and a scope is read only as
+an entry of one of them. A browser extension manifest is also named
+`manifest.json`, so both rules list `declaration_kinds: [slack_app_manifest]`,
+and an extension's own `"oauth2"` scopes, which hold Google scopes, give no
+match.
+
+- `slack-user-scopes`: `users:read.email` ("View email addresses of people in
+  a workspace", in Slack's scopes reference) or `users.profile:read` ("View
+  profile details about people in a workspace"), as
+  `processes_personal_data`. `users:read` alone (names and presence, without
+  the email field) and the write scopes are left out.
+- `slack-history-scopes`: `channels:history`, `groups:history`, `im:history`
+  or `mpim:history`, which read the messages of the public channels, private
+  channels, direct messages and group direct messages the app is added to, as
+  `records_text_chat`. `chat:write` (sending, not reading) and the read and
+  write scopes of the conversations themselves are left out.
+
+A scope is a signal, as an Android permission request is: the app asks for the
+access, and the request is not the use of it. A history scope asks to read
+messages, and keeping them is the activity, so the message says "may be". The
+same scope under an event subscription, a redirect URL or a top-level
+`"scopes"` is not read.
+
+Known gaps in the Slack rules:
+
+- A manifest kept as YAML (`manifest.yml` or `manifest.yaml`), or under
+  another name, is not read, and neither is an app configured only on Slack's
+  app settings pages.
+- A Slack CLI project's `manifest.ts` is not read, and a generated
+  `manifest.json` is read only when it is kept in the repository.
+- `chat:write` with a bot user is a hint for `automated_outreach`, which the
+  record names; it is not read.
+
+### Shopify app configuration
+
+`shopify-` rules read a Shopify app's configuration, `shopify.app.toml` or a
+named configuration (`shopify.app.<name>.toml`), as `generic` text, since the
+engine has no TOML parser. Shopify's app configuration reference gives the key:
+the `[access_scopes]` table holds `scopes`, a string with a comma-separated
+list of the access scopes the app requests during authorization.
+
+- `shopify-customer-scopes`: `read_customers`, `write_customers`,
+  `read_orders` or `write_orders`, as `processes_personal_data`. Shopify's
+  access scopes reference gives the customer scopes the `Customer` object and
+  the order scopes orders, abandoned checkouts and transactions, with
+  `write_orders` granting read access as well, and its protected customer data
+  page names customers and orders as protected customer data. `read_products`
+  is left out.
+
+A scope is a signal, as an Android permission request is: the app asks for the
+access, and the request is not the use of it. A scope is read only inside the
+`scopes` string of the `[access_scopes]` table, from its header to the next
+line that opens with `[`, with the key at the start of its line in a basic or
+a literal string. A near-miss name (`read_customer_events`,
+`unauthenticated_read_customers`, `read_all_orders`), a scope in
+`optional_scopes`, in a `scopes` key outside the table or after the string's
+closing quote, and a line commented out with `#` are not read.
+
+Known gaps in the Shopify rules:
+
+- The table written as a dotted key (`access_scopes.scopes = "..."`) or an
+  inline table, a header with spaces inside its brackets, a quoted key
+  (`"scopes" = ...`), a basic string with an escaped quote, and a multi-line
+  string are not read.
+- The rule reads lines, not TOML: a scope inside a multi-line string whose
+  lines look like the table is read.
+- A very large file gives a file error, and no match.
+- `optional_scopes`, the scopes an app may request after installation, are not
+  read, and neither are the `unauthenticated_` scopes.
+- `read_draft_orders` and `write_draft_orders` (the `DraftOrder` object) are
+  not matched, though Shopify's protected customer data page counts draft
+  orders among the order data that relates to a single customer.
+- A line inside the table that opens with `[`, such as the continuation of a
+  multi-line array, ends the table early, and a `scopes` key after it is not
+  read.
+- With `use_legacy_install_flow = true` Shopify does not use the `scopes`
+  field, and the app asks for its scopes in the OAuth request; the rule still
+  reads the field.
+- The mandatory privacy webhooks (`customers/data_request` and the rest,
+  under `[[webhooks.subscriptions]]`) are a hint the record names; no rule
+  reads them.
+
+### Google Apps Script manifest
+
+`apps-script-` rules read a Google Apps Script project's manifest,
+`appsscript.json`. Google's manifest structure reference gives the key:
+`"oauthScopes"` is an array of strings, the authorization scopes the script
+project uses. A scope is read only as an entry of an `"oauthScopes"` array, and
+matched whole, with each slash written as `/` or as JSON's escaped `\/`.
+
+- `apps-script-scopes`: the contacts scopes (`https://www.google.com/m8/feeds`,
+  and `contacts`, `contacts.readonly` and `contacts.other.readonly` under
+  `https://www.googleapis.com/auth/`) and the Gmail scopes that read mail
+  (`https://mail.google.com/`, `gmail.readonly`, `gmail.modify`,
+  `gmail.metadata`, and the add-on scopes `gmail.addons.current.message.readonly`,
+  `.metadata` and `.action`), as `processes_personal_data`, from Google's OAuth
+  2.0 scopes list. Drive alone, `script.external_request` and `gmail.send`
+  ("Send email on your behalf") are left out.
+
+A scope is a signal, as an Android permission request is: the script asks for
+the access, and the request is not the use of it. A near-miss name and a scope
+URL under another key (`urlFetchWhitelist`, an add-on's `openLinkUrlPrefixes`)
+are not read.
+
+Known gaps in the Apps Script rules:
+
+- `https://mail.google.com` written without its closing slash is not matched.
+- For a project that names no `"oauthScopes"`, Apps Script "automatically
+  determines required scopes by scanning the code for function calls"
+  (Google's Apps Script scopes page); those scopes are not read.
+- The People API scopes for the person's own profile (`user.addresses.read`,
+  `user.emails.read`, `userinfo.email` and the rest), the Workspace directory
+  (`directory.readonly`), and the Drive, Calendar and Sheets scopes are not
+  read.
+- The Gmail scopes that manage drafts, add mail or edit labels are not
+  matched: `gmail.compose` ("Manage drafts and send emails"),
+  `gmail.addons.current.action.compose` (the same, "when you interact with the
+  add-on"), `gmail.insert` ("Add emails into your Gmail mailbox") and
+  `gmail.labels` ("See and edit your email labels"). A draft or a label can
+  hold personal data.
+- A Gmail send scope is a hint for `sends_commercial_email`, which the record
+  names; it is not read.
+
+### SMART App Launch configuration
+
+`smart-` rules read a FHIR server's SMART App Launch configuration, the JSON
+file a server publishes at its base URL with `/.well-known/smart-configuration`
+appended (HL7's SMART App Launch v2.2.0 conformance page). Its
+`"scopes_supported"` is the "Array of scopes a client may request", and "The
+server SHALL support all scopes listed here". The file has no extension, so no
+language the engine parses reaches it, and the rule is `generic`, over the
+text: a scope is read only as a whole string inside a `"scopes_supported"`
+array, from its `[` to the first `]`.
+
+- `smart-patient-scopes`: a `patient/` scope, as `processes_personal_data`.
+  The guide's scopes page says "Patient-specific scopes allow access to
+  specific data about a single patient". A scope names a resource type or `*`,
+  then the v2 permissions, "a subset of the in-order string `.cruds`", or the
+  v1 `.read`, `.write` or `.*` that servers "SHOULD process" for backwards
+  compatibility, and may end in a query string (`?category=...`).
+  `openid`, `fhirUser`, `profile`, `launch` ("Permission to obtain launch
+  context when app is launched from an EHR"), `launch/patient` ("ask for a
+  patient to be selected at launch time") and `offline_access` ("Request a
+  `refresh_token`") are left out.
+
+A scope here is a signal, as an Android permission request is: the server
+offers the access to apps, and an offer is not the use of it. A near-miss name
+(`patient`, a scope with no permissions, the out-of-order `.dus` the page gives
+as invalid), and a `patient/` scope under another key or in another string,
+are not read.
+
+Known gaps in the SMART rules:
+
+- `"scopes_supported"` is read at any depth, not only at the top of the
+  document.
+- `user/` scopes ("access to specific data that a user can access") and
+  `system/` scopes ("data that a client system is directly authorized to
+  access") are not matched. The data either reaches can be about patients.
+- A configuration kept under another name (`smart-configuration.json`), or
+  built by the server's code rather than kept as a file, is not read.
+- The `permission-patient` capability is not matched. The conformance page
+  describes it as "support for patient-level scopes (e.g.,
+  `patient/Observation.rs`)", and `scopes_supported` is only RECOMMENDED, so a
+  server can offer patient-level scopes without listing them.
+- A `]` inside an earlier scope's query suffix ends the array early, so the
+  scopes after it are lost.
+- The file being present is a hint for `handles_health_records`, a
+  declaration-only activity, which the record's `declaration_files` section
+  names; no rule reads it.
+
+### SPDX document
+
+`spdx-` rules read an SPDX 3.0 document in its JSON-LD form, in a file named
+`*.spdx.json`. That name is SPDX 2.3's "suggested naming convention" for JSON
+(SPDX 2.3.1, conformance section 4.4), applied here to 3.0 JSON-LD; the 3.0.1
+serializations page names no file extension for documents. A `*.spdx.json` is
+also a `.json` the LTI tool configuration kind's pattern takes, so the rule
+lists `declaration_kinds: [spdx_document]`, and the record names it only for a
+file listed as an SPDX document. The AI profile's
+`useSensitivePersonalInformation` "Records if sensitive personal information
+is used during model training or could be used during the inference", and the
+Dataset profile's `hasSensitivePersonalInformation`
+"Describes if any sensitive personal information is present in the dataset"
+(the SPDX 3.0.1 model). Both take a PresenceType: `yes`, `no` or
+`noAssertion`. The 3.0.1 JSON-LD context spells the keys
+`ai_useSensitivePersonalInformation` and
+`dataset_hasSensitivePersonalInformation`, with the value a bare string: the
+3.0.1 JSON schema gives both properties as
+`{"enum": ["no", "noAssertion", "yes"]}`.
+
+- `spdx-sensitive-personal-info`: either key with the value `"yes"`, in any
+  object of the document, as `processes_personal_data`. `no` ("Indicates
+  absence of the field") and `noAssertion` ("Makes no assertion about the
+  field") are left out.
+
+The value is a signal, though the document is the developer's own statement:
+the declaration files list names procurement and product-security law as its
+gatekeeper, and a package marked `yes` may be another party's model or dataset
+the product ships, not data the product itself processes. `"yes"` under another
+key (`ai_autonomyType`), a near-miss name (`ai_useSensitivePersonalInfo`, the
+key without its profile prefix) and a string that quotes the key are not read.
+
+Known gaps in the SPDX rules:
+
+- Only the JSON-LD form named `*.spdx.json` is read. The 3.0.1 serialization
+  page says any SPDX data "can be serialized in any of the multiple RDF
+  serialization formats" (Turtle, N-Triples, RDF/XML among them), and a
+  JSON-LD file under another name (`.jsonld`) is not read either. The
+  `*.spdx` tag-value and `*.spdx.yaml` files the declaration files list takes
+  from SPDX 2.3 are not read.
+- An AI package's training information (a hint for `trains_models`) and its
+  safety risk assessment (a hint for the declaration-only
+  `high_risk_decisions`) are named by the record's `declaration_files`
+  section; no rule reads them.
+
+### CycloneDX bill of materials
+
+`cyclonedx-` rules read a CycloneDX bill of materials in its JSON form,
+`bom.json` or a `*.cdx.json` file, the JSON names among CycloneDX's
+"Recognized file patterns" (the specification overview). Both names are also
+a `.json` the LTI tool configuration kind's pattern takes, so the rule lists
+`declaration_kinds: [cyclonedx_bom]`, and the record names it only for a file
+listed as a CycloneDX bill of materials. In the CycloneDX 1.7 JSON reference
+and schema, a component of type `machine-learning-model` is "A model based on
+training data that can make predictions or decisions without being explicitly
+programmed to do so", and its `modelCard` "SHOULD be specified for any
+component of type `machine-learning-model` and must not be specified for other
+component types". The model card's `modelParameters.datasets` is "The datasets
+used to train and evaluate the model": each entry an inline data component or
+an object whose `ref` names a data component's `bom-ref`.
+
+- `cyclonedx-model-datasets`: a `machine-learning-model` component whose
+  `modelCard.modelParameters.datasets` holds at least one entry, of either
+  form, as `trains_models`, once per component, in either key order and at any
+  depth (a nested component, `metadata.component`). A model component with no
+  model card, or a model card with no datasets or an empty array, is left out.
+
+The entry is a signal: a bill of materials lists the components a product
+holds, and a model in it may be another party's, trained elsewhere, while the
+datasets also cover evaluation. It shows that a model was built on data, not
+that this product trains one. `"datasets"` directly under `modelCard`, or under
+a `modelParameters` outside a model card, another component type carrying a
+model card, and a string that quotes the key are not read.
+
+Known gaps in the CycloneDX rules:
+
+- The XML form (`bom.xml`, `*.cdx.xml`) is not read.
+- A model card kept outside the bill of materials (an external reference of
+  type `model-card`) is not read, nor is a `data` component on its own.
+- A service data flow classified as personal (a hint for
+  `processes_personal_data`) and a model card whose task is generation (a hint
+  for `generates_content`) are named by the record's `declaration_files`
+  section; no rule reads them.
+
+### Declaration files
+
+The record's `declaration_files` section lists the files on LexLint's activity
+declaration files list (an Android manifest, an `Info.plist`, a privacy
+manifest, a privacy policy and the rest of `declaration-files.snapshot.yml`)
+and, for each, the rules the file can be handed to: those with a
+`paths.include` the file can match and a language that reaches it, as the
+engine is handed them, less a rule whose `paths.exclude` names one of its
+directories. That is an upper bound: the include test folds case and reads only
+a pattern's last segment, so a rule can be named for a file the engine then
+skips, never left out for one it reads. A rule without
+`paths.include` reads every file of its languages, not the declaration as a
+declaration, and is not named. A rule whose `paths.include` reads every file
+of a format (`*.json`, `*.html`) lists the declaration file kinds it reads as
+declarations in `metadata.declaration_kinds` (`[lti_tool_configuration]`), and
+is named in a file's `read_by` only under those kinds; an empty list (`[]`) is
+a rule that reads no declaration as one. It is never left out under a kind it
+lists. So does a rule whose file name another kind's pattern also takes: an
+Alexa `skill.json`, an `appsscript.json`, fastlane's `app_privacy_details.json`
+and an Expo `app.json` are each also a `.json` the LTI kind's `**/*.json`
+takes, and an `.entitlements` file can carry a system prompt's name. A rule
+written for a declaration file therefore names it in `paths.include`, and a
+fixture repository,
+`test/repos/declaration-files/`, pins which rules read which file: a rule that
+comes to read one changes that file's expected `read_by` in
+`test/helpers/declaration-files.ts`, in the same commit.
+
+Each kind's hints (the activities the file suggests) are listed once, at signal
+strength, and never become an `activities` or `signals` row or a `check`
+result. A hint whose id is not current in the registry snapshot is left out.
 
 ### The Swift and Rust gates
 

@@ -1,0 +1,50 @@
+rules:
+  - id: lexcode.train.cyclonedx-model-datasets
+    languages: [json]
+    severity: INFO
+    message: Lists datasets in the model card of a machine-learning-model component in a CycloneDX bill of materials (modelCard.modelParameters.datasets), the datasets used to train and evaluate the model, which may be training models (trains_models).
+    # File names: bom.json and *.cdx.json, the JSON names among the "Recognized file patterns" of the
+    # CycloneDX specification overview (https://cyclonedx.org/specification/overview/).
+    # Source: the CycloneDX 1.7 JSON reference (https://cyclonedx.org/docs/latest/json/) and its schema
+    # (https://cyclonedx.org/schema/bom-1.7.schema.json). A component of type machine-learning-model is
+    # "A model based on training data that can make predictions or decisions without being explicitly
+    # programmed to do so"; its "modelCard" (AI/ML Model Card) "SHOULD be specified for any component of
+    # type `machine-learning-model` and must not be specified for other component types", and model cards
+    # "typically contain ... which datasets were used to train the model". modelCard.modelParameters
+    # ("Hyper-parameters for construction of the model") holds "datasets", an array, "The datasets used
+    # to train and evaluate the model", each an inline data component ("Inline Data Information") or an
+    # object whose "ref" "References a data component by the components bom-ref attribute".
+    # Signal strength: a bill of materials lists the components a product holds, and a model in it may be
+    # another party's, trained elsewhere; the datasets also cover evaluation. The entry shows that a
+    # model was built on data, not that this product trains one.
+    # Matched once per component whose "type" is "machine-learning-model" and whose
+    # modelCard.modelParameters.datasets holds at least one entry, in either key order and at any depth (a
+    # nested component, metadata.component). A model component with no modelCard, a model card with no
+    # datasets or an empty array, "datasets" directly under modelCard or under modelParameters outside a
+    # model card, another component type carrying a model card, and a string that quotes the key are
+    # left out.
+    # declaration_kinds names cyclonedx_bom: *.cdx.json is an extension include, which
+    # test/unit/declaration-files-find.test.ts asks to name its kind.
+    patterns:
+      - pattern: |
+          {..., "type": "machine-learning-model", ..., "modelCard": {..., "modelParameters": {..., "datasets": [$D, ...], ...}, ...}, ...}
+    paths:
+      include:
+        - "bom.json"
+        - "*.cdx.json"
+        - "cyclonedx-model-datasets.*"
+      exclude:
+        - "**/example/**"
+        - "**/examples/**"
+        - "**/sample/**"
+        - "**/samples/**"
+        - "**/demo/**"
+        - "**/demos/**"
+    metadata:
+      activity: trains_models
+      mentioned: performs
+      strength: signal
+      declaration_kinds: [cyclonedx_bom]
+      definition: https://lexlint.io/activities/trains-models
+      provenance: ungovr-original
+      license: MIT

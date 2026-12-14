@@ -1,0 +1,48 @@
+rules:
+  - id: lexcode.personal.alexa-profile-permission
+    languages: [json]
+    severity: INFO
+    message: Requests the $N permission in an Alexa skill manifest, the customer's grant to read their name, email address, phone number, device address or location, which may be processing personal data (processes_personal_data).
+    # Source: Amazon's skill manifest schema (https://developer.amazon.com/en-US/docs/alexa/smapi/skill-manifest.html)
+    # and its examples (https://developer.amazon.com/en-US/docs/alexa/smapi/skill-manifest-examples.html):
+    # manifest.permissions is an array of objects, each {"name": "<permission>"}. The customer profile
+    # permissions (alexa::profile:name:read, given_name, email, mobile_number), the device address
+    # permissions (alexa::devices:all:address:full:read and the country and postal code one, which Amazon
+    # spells alexa:devices:... with one colon) and alexa::devices:all:geolocation:read read the person's
+    # identity, contact details or location. Only the country and postal code permission is read with one
+    # colon or two; every other name is read only as Amazon spells it, with two.
+    # Signal strength, as an Android permission request is: the skill asks for the data, and the request is
+    # not the use of it.
+    # Read only as the "name" of an entry in "permissions" under the top-level "manifest". Reminders,
+    # notifications and push notifications are left out, as are alexa::person_id:read (an identifier for a
+    # recognized speaker, not a profile field) and the name under another key (a locale string, an event
+    # subscription, another field of the entry). isChildDirected is the declaration-only serves_minors
+    # and has no rule.
+    # declaration_kinds names alexa_skill_manifest: a skill.json that also holds "privacy_level" is an LTI
+    # tool configuration too by the list's **/*.json, and the rule reads it only as the one kind.
+    patterns:
+      - pattern: |
+          {..., "manifest": {..., "permissions": [..., {..., "name": $N, ...}, ...], ...}, ...}
+      - focus-metavariable: $N
+      - metavariable-regex:
+          metavariable: $N
+          regex: ^"(alexa::(profile:[a-z_]+:read|devices:all:(address:full|geolocation):read)|alexa::?devices:all:address:country_and_postal_code:read)"$
+    paths:
+      include:
+        - "skill.json"
+        - "alexa-profile-permission.*"
+      exclude:
+        - "**/example/**"
+        - "**/examples/**"
+        - "**/sample/**"
+        - "**/samples/**"
+        - "**/demo/**"
+        - "**/demos/**"
+    metadata:
+      activity: processes_personal_data
+      mentioned: performs
+      declaration_kinds: [alexa_skill_manifest]
+      strength: signal
+      definition: https://lexlint.io/activities/processes-personal-data
+      provenance: ungovr-original
+      license: MIT

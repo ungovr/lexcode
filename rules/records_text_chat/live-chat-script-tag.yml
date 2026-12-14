@@ -24,6 +24,8 @@ rules:
     metadata:
       activity: records_text_chat
       mentioned: performs
+      # Reads every HTML page for a chat widget, a privacy policy page among them, but no declaration as one.
+      declaration_kinds: []
       definition: https://lexlint.io/activities/records-text-chat
       provenance: ungovr-original
       license: MIT

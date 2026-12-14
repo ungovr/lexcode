@@ -1,0 +1,49 @@
+rules:
+  - id: lexcode.personal.fastlane-privacy-linked
+    languages: [json]
+    severity: INFO
+    message: Answers Apple's App Privacy questions, in the app_privacy_details.json fastlane keeps, that the app collects $C linked to the person's identity (DATA_LINKED_TO_YOU), which is processing personal data (processes_personal_data).
+    # Source: fastlane's "Uploading App Privacy Details" (https://docs.fastlane.tools/uploading-app-privacy-details/):
+    # the upload_app_privacy_details_to_app_store action writes the answers to fastlane/app_privacy_details.json
+    # by default, an array with one object per collected data type: "category" (NAME, EMAIL_ADDRESS, ...),
+    # "purposes" and "data_protections", which holds DATA_LINKED_TO_YOU or DATA_NOT_LINKED_TO_YOU and
+    # optionally DATA_USED_TO_TRACK_YOU. An app that collects nothing writes one object whose
+    # "data_protections" is ["DATA_NOT_COLLECTED"], with no category.
+    # Evidence strength, as the privacy manifest's linked data types are: the file is the developer's own
+    # answer to the App Store about what the app collects, not a request for access.
+    # One match per data type marked linked, at its category. A type that is not linked is left out: it is
+    # the definition's anonymous exclusion. So is "data not collected", which names no category, and the
+    # value under another key ("purposes", a note) or as a bare string instead of the array.
+    # Read only in an object that is a direct element of the root array, where fastlane reads the answers:
+    # the same keys in an object nested inside an entry (a note, a list of examples) or in an array inside
+    # the root array are left out. A root array that holds an array at all, which fastlane never writes,
+    # is read as holding no answers.
+    # declaration_kinds names fastlane_app_privacy_details: an app_privacy_details.json that also holds
+    # "privacy_level" is an LTI tool configuration too by the list's **/*.json, and the rule reads it only
+    # as the one kind.
+    patterns:
+      - pattern: |
+          [..., {..., "category": $C, "data_protections": [..., "DATA_LINKED_TO_YOU", ...], ...}, ...]
+      - pattern-not-inside: |
+          {..., $K: $V, ...}
+      - pattern-not-inside: |
+          [..., [...], ...]
+      - focus-metavariable: $C
+    paths:
+      include:
+        - "app_privacy_details.json"
+        - "fastlane-privacy-linked.*"
+      exclude:
+        - "**/example/**"
+        - "**/examples/**"
+        - "**/sample/**"
+        - "**/samples/**"
+        - "**/demo/**"
+        - "**/demos/**"
+    metadata:
+      activity: processes_personal_data
+      mentioned: performs
+      declaration_kinds: [fastlane_app_privacy_details]
+      definition: https://lexlint.io/activities/processes-personal-data
+      provenance: ungovr-original
+      license: MIT

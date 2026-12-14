@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- lexcode-expect: 1 -->
+<!-- The same capability written with single quotes, a space before the close and an element body. -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10">
+  <Identity Name="Example.Dictation" Publisher="CN=Example" Version="1.0.0.0" />
+  <Capabilities>
+    <DeviceCapability Name = 'microphone' ></DeviceCapability>
+  </Capabilities>
+</Package>

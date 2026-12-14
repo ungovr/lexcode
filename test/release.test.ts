@@ -1,14 +1,77 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parse } from 'yaml';
+import { isMap, isSeq, parse, parseDocument } from 'yaml';
 import { bundledRulesDir, loadRuleSet } from '../src/rules/load.js';
 import { validateRuleFiles } from '../src/rules/validate.js';
 import type { RuleMeta } from '../src/types.js';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
+
+// Words LexCode's own copy never uses (the em dash is checked apart, in every file whole).
+const BANNED = [/\bhonest(ly|y)?\b/i, /complian(t|ce)/i];
+const DECLARATION_SNAPSHOT = 'declaration-files.snapshot.yml';
+
+/**
+ * The declaration files snapshot without its entries' patterns and contains values: file names and
+ * keys from outside (a COMPLIANCE.md glob, the privacyAndCompliance key), not LexCode's words. Every other
+ * string, comments, names, hint ids, when-texts and cases included, stays under the copy rules.
+ */
+function declarationSnapshotCopy(text: string): string {
+  const doc = parseDocument(text);
+  const entries = doc.get('files');
+  if (!isSeq(entries)) return text;
+  for (const e of entries.items) {
+    if (!isMap(e)) continue;
+    e.delete('patterns');
+    e.delete('contains');
+  }
+  return doc.toString();
+}
 const rulesDir = bundledRulesDir();
+
+/** The snapshot's patterns and contains values: names from outside, which docs/what-it-reads.md quotes in its table. */
+const LISTED_NAMES: Set<string> = (() => {
+  const doc = parseDocument(readFileSync(join(rulesDir, DECLARATION_SNAPSHOT), 'utf8')).toJS() as { files: { patterns: string[]; contains?: string }[] };
+  return new Set(doc.files.flatMap((f) => [...f.patterns, ...(f.contains !== undefined ? [f.contains] : [])]));
+})();
+
+/**
+ * Outside schema key names a rule fixture may hold, exactly and case-sensitively: Amazon's Alexa skill manifest
+ * keeps its privacy answers under privacyAndCompliance. A fixture reads like the file it stands for; the copy
+ * rules guard LexCode's own wording, not another schema's keys. An Alexa rule's .yml (`alexa-*.yml`) may hold the
+ * same key, which its pattern names. Every other occurrence of a banned stem stays checked, in those files too,
+ * and the token stays banned in any other rule's .yml and everywhere else.
+ */
+const FIXTURE_SCHEMA_KEYS = ['privacyAndCompliance'];
+
+/** The directory the copy rules walk for rules: this checkout's rules/, whatever LEXCODE_RULES_HOME says. */
+const walkedRulesDir = join(root, 'rules');
+
+/** Whether `path` lies inside `dir`, by a relative path that does not climb out (any separator, any drive). */
+function within(dir: string, path: string): boolean {
+  const rel = relative(dir, path);
+  return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
+}
+
+/**
+ * A JSON rule fixture under rules/ (`*.test.json`, `*.neg.test.json`), or an Alexa rule's .yml, less the exact
+ * outside key names; other files whole.
+ */
+function ruleFixtureCopy(path: string, text: string): string {
+  if (!within(walkedRulesDir, path)) return text;
+  const name = basename(path);
+  if (!name.endsWith('.test.json') && !/^alexa-[^/\\]*\.yml$/.test(name)) return text;
+  let out = text;
+  for (const k of FIXTURE_SCHEMA_KEYS) out = out.replace(new RegExp(`(?<![A-Za-z0-9_])${k}(?![A-Za-z0-9_])`, 'g'), '');
+  return out;
+}
+
+/** docs/what-it-reads.md less the code spans that quote a listed pattern or literal exactly; every other word stays checked. */
+function whatItReadsCopy(text: string): string {
+  return text.replace(/`([^`\n]+)`/g, (span, inner: string) => (LISTED_NAMES.has(inner) ? '``' : span));
+}
 
 interface Snapshot {
   version: string;
@@ -530,13 +593,74 @@ describe('release: the rule set is complete and well formed', () => {
     };
     for (const p of ['src', 'rules', 'docs', 'README.md', 'RELEASING.md']) walk(join(root, p));
     const emDash = String.fromCharCode(0x2014);
-    const banned = [/\bhonest(ly|y)?\b/i, /complian(t|ce)/i];
     const hits: string[] = [];
     for (const f of files) {
       const text = readFileSync(f, 'utf8');
       if (text.includes(emDash)) hits.push(`${f}: em dash`);
-      for (const re of banned) if (re.test(text)) hits.push(`${f}: ${re}`);
+      const copy =
+        basename(f) === DECLARATION_SNAPSHOT
+          ? declarationSnapshotCopy(text)
+          : f === join(root, 'docs', 'what-it-reads.md')
+            ? whatItReadsCopy(text)
+            : ruleFixtureCopy(f, text);
+      for (const re of BANNED) if (re.test(copy)) hits.push(`${f}: ${re}`);
     }
     expect(hits).toEqual([]);
+  });
+
+  it('copy rules exempt only the declaration snapshot\'s patterns and contains, and docs quoting them exactly', () => {
+    const snapshot = (name: string, when: string, pattern: string, contains: string): string =>
+      [
+        '# header',
+        'files:',
+        '- kind: k',
+        `  name: ${name}`,
+        '  patterns:',
+        `  - '${pattern}'`,
+        `  contains: ${contains}`,
+        '  hints:',
+        `    ships_mobile_app: ${when}`,
+        '',
+      ].join('\n');
+    const banned = (text: string): boolean => BANNED.some((re) => re.test(declarationSnapshotCopy(text)));
+    expect(banned(snapshot('A file', 'a key', '**/COMPLIANCE.md', 'privacyAndCompliance'))).toBe(false);
+    expect(banned(snapshot('Compliance records', 'a key', '**/a.md', 'x'))).toBe(true);
+    expect(banned(snapshot('A file', 'a compliance topic', '**/a.md', 'x'))).toBe(true);
+    expect(banned(snapshot('A file', 'a key', '**/a.md', 'x').replace('# header', '# compliant'))).toBe(true);
+    expect(banned('cases:\n  refused: [COMPLIANCE.md]\n')).toBe(true);
+    // docs/what-it-reads.md may quote a listed pattern or literal exactly, as a code span, and nothing else.
+    const doc = (text: string): boolean => BANNED.some((re) => re.test(whatItReadsCopy(text)));
+    expect(doc('| Data protection record | `**/COMPLIANCE.md` | |')).toBe(false);
+    expect(doc('| Alexa skill manifest | `**/skill.json` | `privacyAndCompliance` |')).toBe(false);
+    expect(doc('A compliance record.')).toBe(true);
+    expect(doc('`compliance`')).toBe(true);
+    expect(doc('`**/COMPLIANCE.md` and `**/COMPLIANCE.txt`')).toBe(true);
+  });
+
+  it('copy rules exempt an outside schema key name, exactly, only in a rule fixture and an Alexa rule', () => {
+    const fixture = join(walkedRulesDir, 'processes_personal_data', 'alexa-x.test.json');
+    const neg = join(walkedRulesDir, 'processes_personal_data', 'alexa-x.neg.test.json');
+    const rule = join(walkedRulesDir, 'processes_personal_data', 'alexa-x.yml');
+    const banned = (path: string, text: string): boolean => BANNED.some((re) => re.test(ruleFixtureCopy(path, text)));
+    const key = '{"manifest": {"privacyAndCompliance": {"usesPersonalInfo": true}}}';
+    expect(banned(fixture, key)).toBe(false);
+    expect(banned(neg, key)).toBe(false);
+    // The bare word, another case or a longer name in the same fixture is still caught.
+    expect(banned(fixture, key.replace('true}', 'true, "note": "a compliance flag"}'))).toBe(true);
+    expect(banned(fixture, '{"privacyandcompliance": {}}')).toBe(true);
+    expect(banned(fixture, '{"privacyAndComplianceX": {}}')).toBe(true);
+    expect(banned(fixture, '{"isExportCompliant": true}')).toBe(true);
+    // An Alexa rule's .yml may hold the token, exactly; the bare word is still caught there.
+    expect(banned(rule, '# reads privacyAndCompliance')).toBe(false);
+    expect(banned(rule, '# reads privacyAndCompliance, a compliance flag')).toBe(true);
+    expect(banned(rule, '# reads privacyandcompliance')).toBe(true);
+    // The token in any other rule's .yml, or in a fixture outside rules/, is still caught.
+    expect(banned(join(walkedRulesDir, 'processes_personal_data', 'slack-x.yml'), '# reads privacyAndCompliance')).toBe(true);
+    expect(banned(join(walkedRulesDir, 'processes_personal_data', 'alexa-x.yaml.bak'), '# reads privacyAndCompliance')).toBe(true);
+    expect(banned(join(root, 'test', 'repos', 'x.test.json'), key)).toBe(true);
+    expect(banned(join(root, 'test', 'repos', 'alexa-x.yml'), '# reads privacyAndCompliance')).toBe(true);
+    // Containment is by relative path against this checkout's rules/, not a string prefix: a sibling
+    // directory that starts with the same name is outside it.
+    expect(banned(join(root, 'rules-other', 'alexa-x.test.json'), key)).toBe(true);
   });
 });

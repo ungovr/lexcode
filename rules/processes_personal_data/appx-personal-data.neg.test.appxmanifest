@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- lexcode-expect: 0 -->
+<!-- The Pictures library and the internet are not the person's data in the definition's sense; a commented-out, misplaced or near-miss location or contacts asks for nothing. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  IgnorableNamespaces="uap">
+
+  <Identity Name="Example.Neighbors" Publisher="CN=Example" Version="1.0.0.0" />
+
+  <Properties>
+    <DisplayName>Neighbors contacts</DisplayName>
+    <PublisherDisplayName>Example</PublisherDisplayName>
+  </Properties>
+
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <Capability Name="internetClientServer" />
+    <uap:Capability Name="picturesLibrary" />
+    <!-- <uap:Capability Name="contacts"/> -->
+    <!--
+    <DeviceCapability Name="location"/>
+    -->
+    <Capability Name="location" />
+    <DeviceCapability Name="contacts"/>
+    <uap:Capability Name="contactsList"/>
+    <DeviceCapability Name="locationSensor"/>
+    <![CDATA[
+    <DeviceCapability Name="location"/>
+    <uap:Capability Name="contacts"/>
+    ]]>
+  </Capabilities>
+
+  <Applications>
+    <Application Id="App" Executable="Neighbors.exe" EntryPoint="Neighbors.App">
+      <uap:VisualElements DisplayName="location" Description="Name=&quot;contacts&quot;" />
+    </Application>
+  </Applications>
+</Package>

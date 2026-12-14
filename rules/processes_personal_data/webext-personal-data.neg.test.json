@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "history cookies <all_urls>",
+  "description": "Needs the history and cookies permissions and *://*/* in a later version",
+  "version": "1.0",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://www.example.com/*",
+    "https://*.example.com/api/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["history", "cookies"],
+      "matches": ["*://*/*"]
+    }
+  ],
+  "browser_specific_settings": {
+    "permissions": ["history", "cookies"],
+    "host_permissions": ["<all_urls>"]
+  }
+}

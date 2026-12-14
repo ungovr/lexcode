@@ -1,0 +1,43 @@
+rules:
+  - id: lexcode.personal.appx-personal-data
+    languages: [generic]
+    severity: INFO
+    message: Declares the location device capability (<DeviceCapability Name="location"/>) or the contacts capability (<uap:Capability Name="contacts"/>) in a Windows package manifest, the capabilities Windows asks the person about before the app reads where they are or their contacts, which may be processing personal data (processes_personal_data).
+    # Source: Microsoft's app capability declarations
+    # (https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/app-capability-declarations,
+    # reached from the list's source page for UWP apps): location is a device capability, a
+    # DeviceCapability element, and contacts "must include the uap namespace", written
+    # <uap:Capability Name="contacts"/>.
+    # Signal strength, as the Android location and contacts permissions and the Info.plist usage
+    # descriptions are: a capability request shows that the app asks for the data, not that it reads
+    # it, which the code rules carry as evidence. The Pictures library (picturesLibrary) and the
+    # network capabilities (internetClient, internetClientServer) are left out, as the Info.plist rule
+    # leaves out photos and the Android rule leaves out storage.
+    # The engine's xml rules read no .appxmanifest file, so this is a generic rule over its text, with
+    # the Name attribute in either quote and beside any other attribute. Each name is matched only on
+    # its own element (a contacts DeviceCapability is not one), and an element inside an XML comment
+    # or a CDATA section, on one line or across lines, declares nothing and is left out.
+    patterns:
+      - pattern-either:
+          - pattern-regex: '<DeviceCapability\b[^>]*\sName\s*=\s*["'']location["'']'
+          - pattern-regex: '<uap:Capability\b[^>]*\sName\s*=\s*["'']contacts["'']'
+      - pattern-not-regex: '(?s)<!--.*?-->'
+      - pattern-not-regex: '(?s)<!\[CDATA\[.*?\]\]>'
+    paths:
+      include:
+        - "Package.appxmanifest"
+        - "appx-personal-data.*"
+      exclude:
+        - "**/example/**"
+        - "**/examples/**"
+        - "**/sample/**"
+        - "**/samples/**"
+        - "**/demo/**"
+        - "**/demos/**"
+    metadata:
+      activity: processes_personal_data
+      mentioned: performs
+      strength: signal
+      definition: https://lexlint.io/activities/processes-personal-data
+      provenance: ungovr-original
+      license: MIT

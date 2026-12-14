@@ -26,6 +26,7 @@ rules:
     metadata:
       activity: processes_personal_data
       mentioned: performs
+      declaration_kinds: [apple_privacy_manifest]
       definition: https://lexlint.io/activities/processes-personal-data
       provenance: ungovr-original
       license: MIT

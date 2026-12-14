@@ -1,0 +1,45 @@
+rules:
+  - id: lexcode.chat.slack-history-scopes
+    languages: [json]
+    severity: INFO
+    message: Requests the $S scope in a Slack app manifest, the grant to read the messages of the channels or conversations the app is added to, which may be keeping a text chat (records_text_chat).
+    # Source: Slack's app manifest reference (https://docs.slack.dev/reference/app-manifest) and its scopes
+    # reference (https://docs.slack.dev/reference/scopes): "oauth_config.scopes" holds "bot" and "user", each
+    # an array of the scope names to request on installation, in a JSON or YAML manifest. channels:history,
+    # groups:history, im:history and mpim:history "View messages and other content" in public channels,
+    # private channels, direct messages and group direct messages "that your Slack app has been added to".
+    # Signal strength, as an Android permission request is: the app asks to read the messages, and the
+    # request is not keeping them.
+    # Read only as an entry of "user" or "bot" under "oauth_config.scopes", so a browser extension manifest
+    # (also named manifest.json, with its own "oauth2" scopes) gives no match. chat:write (sending, not
+    # reading) is left out, as are the read and write scopes of channels and conversations, a near-miss
+    # name, and the scope under another key (an event subscription, a redirect URL, a top-level "scopes").
+    patterns:
+      - pattern-either:
+          - pattern: |
+              {..., "oauth_config": {..., "scopes": {..., "user": [..., $S, ...], ...}, ...}, ...}
+          - pattern: |
+              {..., "oauth_config": {..., "scopes": {..., "bot": [..., $S, ...], ...}, ...}, ...}
+      - focus-metavariable: $S
+      - metavariable-regex:
+          metavariable: $S
+          regex: ^"(channels|groups|im|mpim):history"$
+    paths:
+      include:
+        - "manifest.json"
+        - "slack-history-scopes.*"
+      exclude:
+        - "**/example/**"
+        - "**/examples/**"
+        - "**/sample/**"
+        - "**/samples/**"
+        - "**/demo/**"
+        - "**/demos/**"
+    metadata:
+      activity: records_text_chat
+      mentioned: performs
+      strength: signal
+      declaration_kinds: [slack_app_manifest]
+      definition: https://lexlint.io/activities/records-text-chat
+      provenance: ungovr-original
+      license: MIT

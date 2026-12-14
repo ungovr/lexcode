@@ -1,0 +1,476 @@
+# Activity declaration files: the reader fields of UnGovr's list of files whose
+# purpose is to say what software does, and the match cases both repos test.
+#
+# This file is copied from UnGovr's list by UnGovr's
+# bin/declaration_files_snapshot.py. Never edit it by hand: LexCode refuses a
+# snapshot whose content does not hash to `digest`.
+#
+# A hint is never a finding. It names an activity a declaration file suggests;
+# the activity's definition, read against the code, decides.
+#
+# To re-take it, from an UnGovr checkout:
+#   bin/venv-exec python bin/declaration_files_snapshot.py write <this lexcode checkout>
+# then commit this file here, and set lexcode_snapshot in UnGovr's list to the
+# digest the script prints. `check <checkout>` compares the two sides. `from`
+# names the UnGovr commit, ending in -dirty when the list had uncommitted changes.
+#
+# DIGEST: SHA-256, as lower-case hex, of the UTF-8 bytes of the canonical JSON
+# of the mapping {version, dependency_dirs, files, cases} below (never from,
+# taken or digest): object keys sorted at every level, no whitespace ("," and
+# ":" separators), non-ASCII characters written as themselves rather than as
+# \u escapes, list order kept. A field an entry lacks (contains) is absent,
+# never null. In Python:
+#   hashlib.sha256(json.dumps(subset, sort_keys=True, separators=(",", ":"),
+#                  ensure_ascii=False).encode("utf-8")).hexdigest()
+
+from: "ungovr 97fd3330508b"
+taken: "2026-12-14"
+digest: "8443869705571bc245afbd48328bfdbd7c1a924599ab7f590da569df0bcd5b68"
+
+version: 1
+dependency_dirs:
+- node_modules
+- Pods
+- Carthage
+- vendor
+- third_party
+- .gradle
+files:
+- kind: apple_privacy_manifest
+  name: Apple privacy manifest
+  patterns:
+  - '**/PrivacyInfo.xcprivacy'
+  read: keys
+  hints:
+    ships_mobile_app: the file is present in an app target
+    processes_personal_data: any collected data type with Linked true
+    tracks_devices: NSPrivacyTracking true, a tracking domain, or a device ID or advertising data type
+    processes_voice: an audio data type
+- kind: ios_info_plist
+  name: iOS and macOS Info.plist
+  patterns:
+  - '**/Info.plist'
+  - '**/*-Info.plist'
+  read: both
+  hints:
+    ships_mobile_app: an application bundle's plist
+    processes_voice: a microphone or speech-recognition usage string
+    processes_biometrics: a Face ID usage string
+    tracks_devices: a tracking usage string, or always-on location
+    processes_personal_data: a contacts, location or health usage string
+    handles_health_records: a HealthKit usage string
+- kind: apple_entitlements
+  name: Apple entitlements file
+  patterns:
+  - '**/*.entitlements'
+  read: keys
+  hints:
+    handles_health_records: the HealthKit entitlement
+    automated_outreach: a push entitlement, weakly
+- kind: android_manifest
+  name: Android manifest
+  patterns:
+  - '**/AndroidManifest.xml'
+  read: keys
+  hints:
+    ships_mobile_app: a launcher activity
+    processes_voice: RECORD_AUDIO
+    records_calls: RECORD_AUDIO with a phone-state or call permission
+    tracks_devices: the com.google.android.gms.permission.AD_ID permission (a Google Play services permission), or fine or background location
+    processes_biometrics: USE_BIOMETRIC
+    sends_automated_texts: SEND_SMS
+    places_automated_calls: CALL_PHONE
+    processes_personal_data: READ_CONTACTS, location or a health permission
+- kind: expo_app_config
+  name: Expo app config (app.json)
+  patterns:
+  - '**/app.json'
+  contains: '"expo"'
+  read: keys
+  hints:
+    ships_mobile_app: an Expo config is present
+    processes_voice: a microphone usage string or RECORD_AUDIO
+    tracks_devices: a tracking usage string or a location permission
+- kind: fastlane_app_privacy_details
+  name: App Store privacy answers kept by fastlane
+  patterns:
+  - '**/fastlane/app_privacy_details.json'
+  read: keys
+  hints:
+    processes_personal_data: any data type marked linked to the person
+    tracks_devices: a data type marked used for tracking
+- kind: windows_app_manifest
+  name: Windows package manifest
+  patterns:
+  - '**/Package.appxmanifest'
+  read: keys
+  hints:
+    processes_voice: the microphone device capability
+    processes_personal_data: the contacts capability (a uap:Capability)
+- kind: browser_extension_manifest
+  name: Browser extension manifest
+  patterns:
+  - '**/manifest.json'
+  contains: manifest_version
+  read: keys
+  hints:
+    processes_personal_data: history, tabs, cookies or all-sites host access
+    aggregates_content: content scripts that read pages on other publishers' sites
+    crawls_web: all-sites host access with scripting, weakly
+- kind: alexa_skill_manifest
+  name: Alexa skill manifest
+  patterns:
+  - '**/skill-package/skill.json'
+  - '**/skill.json'
+  contains: privacyAndCompliance
+  read: keys
+  hints:
+    serves_minors: isChildDirected true
+    processes_personal_data: usesPersonalInfo true, or a permission for name, email, address or location
+    processes_voice: the skill is a voice interface
+    sells_goods: allowsPurchases true, weakly
+- kind: slack_app_manifest
+  name: Slack app manifest
+  patterns:
+  - '**/manifest.json'
+  contains: oauth_config
+  read: keys
+  hints:
+    processes_personal_data: users:read.email or a users.profile scope
+    records_text_chat: a history scope (channels:history, im:history, groups:history)
+    automated_outreach: chat:write with a bot user, weakly
+- kind: shopify_app_config
+  name: Shopify app configuration
+  patterns:
+  - '**/shopify.app.toml'
+  - '**/shopify.app.*.toml'
+  read: keys
+  hints:
+    processes_personal_data: read_customers or read_orders, or the customers/data_request mandatory privacy webhook
+    sells_goods: the app works on orders, checkout or products for a merchant, weakly
+- kind: google_apps_script_manifest
+  name: Google Apps Script manifest
+  patterns:
+  - '**/appsscript.json'
+  read: keys
+  hints:
+    processes_personal_data: a contacts, Gmail read or Drive scope
+    sends_commercial_email: a Gmail send scope, weakly
+- kind: app_link_association
+  name: App association files
+  patterns:
+  - '**/.well-known/assetlinks.json'
+  - '**/.well-known/apple-app-site-association'
+  read: keys
+  hints:
+    ships_mobile_app: an app-link file is present
+- kind: privacy_policy
+  name: Privacy policy or terms kept in the repository
+  patterns:
+  - '**/PRIVACY.md'
+  - '**/PRIVACY_POLICY.md'
+  - '**/privacy-policy.md'
+  - '**/privacy-policy.mdx'
+  - '**/privacy-policy.html'
+  - '**/TERMS.md'
+  - '**/terms-of-service.md'
+  read: prose
+  hints:
+    processes_personal_data: any section on data collected
+    tracks_devices: cookies, analytics, advertising or device identifiers
+    serves_minors: a children's section that does more than exclude them
+    processes_biometrics: face, voice print or fingerprint data
+    automated_outreach: marketing messages
+- kind: data_protection_record
+  name: Data protection records and privacy-regime notes
+  patterns:
+  - '**/ROPA*.md'
+  - '**/DPIA*.md'
+  - '**/PIA.md'
+  - '**/data-inventory.md'
+  - '**/data-map.md'
+  - '**/HIPAA.md'
+  - '**/GDPR.md'
+  - '**/CCPA.md'
+  - '**/COMPLIANCE.md'
+  read: prose
+  hints:
+    processes_personal_data: a processing record or impact assessment
+    handles_health_records: a HIPAA note
+    high_risk_decisions: an impact assessment of automated decisions
+- kind: accessibility_conformance
+  name: Accessibility conformance report or statement
+  patterns:
+  - '**/VPAT*.md'
+  - '**/ACCESSIBILITY.md'
+  - '**/accessibility-statement*'
+  read: prose
+  hints:
+    ships_consumer_interface: a conformance report for a user interface
+- kind: model_card
+  name: Model card
+  patterns:
+  - '**/MODEL_CARD.md'
+  - '**/modelcard.md'
+  read: both
+  hints:
+    trains_models: training data or a training procedure section
+    generates_text: a text-generation pipeline tag
+    generates_images: a pipeline tag or intended use that produces images
+    generates_audio: a pipeline tag or intended use that produces speech or audio
+    generates_video: a pipeline tag or intended use that produces video
+    processes_voice: a pipeline tag or intended use that recognizes speech
+    processes_biometrics: face or speaker recognition as an intended use
+    provides_general_purpose_ai_model: a foundation model offered to others
+- kind: dataset_card
+  name: Dataset card or datasheet
+  patterns:
+  - '**/DATASHEET.md'
+  - '**/dataset_card.md'
+  read: both
+  hints:
+    trains_models: the dataset exists to train or evaluate a model
+    crawls_web: source data collected by crawling or scraping
+    processes_personal_data: a personal and sensitive information section that says yes
+    aggregates_content: source data taken from other publishers
+- kind: system_prompt
+  name: System prompt
+  patterns:
+  - '**/system_prompt*'
+  - '**/system-prompt*'
+  - '**/*.system.md'
+  - '**/prompts/system*'
+  - '**/prompts/**/system*'
+  read: prose
+  hints:
+    deploys_chatbot: the prompt sets up a conversation with a person
+    deploys_companion_chatbot: a persona that offers friendship, affection or an ongoing relationship
+    deploys_mental_health_chatbot: counselling, therapy or emotional support as the task
+    serves_minors: the prompt addresses children or students under 18
+    generates_content: the task is to produce content for publication
+    high_risk_decisions: the prompt asks for a decision about a person
+- kind: a2a_agent_card
+  name: A2A agent card
+  patterns:
+  - '**/.well-known/agent-card.json'
+  - '**/agent-card.json'
+  read: both
+  hints:
+    deploys_chatbot: an agent offered for conversation
+    generates_content: a skill that writes, draws or composes
+- kind: ai_catalog
+  name: AI Catalog document
+  patterns:
+  - '**/.well-known/ai-catalog.json'
+  - '**/ai-catalog.json'
+  read: both
+  hints:
+    deploys_chatbot: an entry for a conversational agent
+    handles_health_records: an attestation of type HIPAA audit, weakly
+- kind: agent_skill
+  name: Agent Skill
+  patterns:
+  - '**/SKILL.md'
+  read: both
+  hints:
+    crawls_web: instructions to fetch or scrape pages
+    automated_outreach: instructions to send messages to people
+    generates_content: instructions to write or produce media
+- kind: cyclonedx_bom
+  name: CycloneDX bill of materials
+  patterns:
+  - '**/bom.json'
+  - '**/bom.xml'
+  - '**/*.cdx.json'
+  - '**/*.cdx.xml'
+  read: keys
+  hints:
+    trains_models: a machine-learning-model component with training datasets
+    generates_content: a model card whose task is generation
+    processes_personal_data: a service data flow classified as personal
+    distributes_software_product: a bill of materials is kept for a shipped product
+- kind: spdx_document
+  name: SPDX document
+  patterns:
+  - '**/*.spdx.json'
+  - '**/*.spdx'
+  - '**/*.spdx.yaml'
+  - '**/*.spdx.yml'
+  read: keys
+  hints:
+    trains_models: an AI package with training information
+    processes_personal_data: sensitive personal information marked yes
+    high_risk_decisions: a safety risk assessment of high or serious, weakly
+    distributes_software_product: a bill of materials is kept for a shipped product
+- kind: lti_tool_configuration
+  name: LTI tool configuration (Canvas JSON)
+  patterns:
+  - '**/*.json'
+  contains: '"privacy_level"'
+  read: keys
+  hints:
+    serves_education_institutions: the tool installs into a learning platform
+    processes_personal_data: a privacy level of public, name_only or email_only
+    education_decisions: a scope that writes scores or results
+- kind: smart_configuration
+  name: SMART App Launch configuration
+  patterns:
+  - '**/.well-known/smart-configuration'
+  read: keys
+  hints:
+    handles_health_records: the file is present
+    processes_personal_data: patient-level scopes
+- kind: openapi_description
+  name: OpenAPI description
+  patterns:
+  - '**/openapi.json'
+  - '**/openapi.yaml'
+  - '**/swagger.json'
+  read: both
+  hints:
+    processes_personal_data: schemas with names, emails, addresses, dates of birth or identifiers
+    handles_health_records: patient or clinical schemas
+    credit_decisions: an operation that returns a credit decision or score
+    automated_outreach: an operation that sends messages in bulk
+- kind: ads_txt
+  name: ads.txt and app-ads.txt
+  patterns:
+  - '**/ads.txt'
+  - '**/app-ads.txt'
+  read: keys
+  hints:
+    tracks_devices: programmatic advertising is sold on the property
+- kind: publiccode_yml
+  name: publiccode.yml
+  patterns:
+  - '**/publiccode.yml'
+  read: both
+  hints:
+    public_services_decisions: public bodies as the intended audience, with a decision-making feature, weakly
+cases:
+  kinds_of:
+  - path: PrivacyInfo.xcprivacy
+    head: ''
+    kinds:
+    - apple_privacy_manifest
+  - path: ios/App/PrivacyInfo.xcprivacy
+    head: ''
+    kinds:
+    - apple_privacy_manifest
+  - path: ios/App/privacyinfo.XCPRIVACY
+    head: ''
+    kinds:
+    - apple_privacy_manifest
+  - path: Pods/FBSDKCoreKit/PrivacyInfo.xcprivacy
+    head: ''
+    kinds:
+    - apple_privacy_manifest
+  - path: ios/App/Info.plist
+    head: ''
+    kinds:
+    - ios_info_plist
+  - path: ios/App/App-Info.plist
+    head: ''
+    kinds:
+    - ios_info_plist
+  - path: app/src/main/AndroidManifest.xml
+    head: ''
+    kinds:
+    - android_manifest
+  - path: ext/manifest.json
+    head: '{"manifest_version": 3, "name": "x"}'
+    kinds:
+    - browser_extension_manifest
+  - path: web/manifest.json
+    head: '{"name": "x", "short_name": "x"}'
+    kinds: []
+  - path: app.json
+    head: '{"expo": {"name": "x"}}'
+    kinds:
+    - expo_app_config
+  - path: app.json
+    head: '{"name": "x"}'
+    kinds: []
+  - path: src/data-mapper.ts
+    head: ''
+    kinds: []
+  - path: docs/ACRONYMS.md
+    head: ''
+    kinds: []
+  - path: shop/RopaController.php
+    head: ''
+    kinds: []
+  - path: src/model.py
+    head: ''
+    kinds: []
+  patterns:
+  - glob: '**/Info.plist'
+    'yes':
+    - Info.plist
+    - a/b/Info.plist
+    - a/info.plist
+    'no':
+    - a/Info.plist.bak
+    - a/MyInfo.plist
+  - glob: '**/.well-known/agent-card.json'
+    'yes':
+    - .well-known/agent-card.json
+    - public/.well-known/agent-card.json
+    'no':
+    - agent-card.json
+    - public/.Well-Known/agent-card.json
+  - glob: '**/.fides/**/*.yml'
+    'yes':
+    - .fides/system.yml
+    - x/.fides/a/b/system.yml
+    'no':
+    - fides/system.yml
+    - .fides/system.json
+  - glob: '**/*.cdx.json'
+    'yes':
+    - bom.cdx.json
+    - a/x.cdx.json
+    'no':
+    - a/cdx.json/x
+    - a/x.cdx.json.bak
+  - glob: '**/shopify.app.*.toml'
+    'yes':
+    - shopify.app.staging.toml
+    'no':
+    - shopify.app.toml
+    - a/staging/shopify.app.toml.x
+  - glob: docs/**/MODEL_CARD.md
+    'yes':
+    - docs/MODEL_CARD.md
+    - docs/a/b/model_card.md
+    'no':
+    - docs/MODEL_CARD.md/x
+    - docs/a/MODEL_CARD.md/x.md
+    - docsMODEL_CARD.md
+    - xdocs/MODEL_CARD.md
+    - a/docs/MODEL_CARD.md
+    - Docs/MODEL_CARD.md
+  refused:
+  - ''
+  - /abs/x.json
+  - a/
+  - '**'
+  - a/**
+  - a**/x
+  - a/[ab].json
+  - '{a,b}.json'
+  - a//b
+  dependency_of:
+  - path: Pods/FBSDKCoreKit/PrivacyInfo.xcprivacy
+    dependency: Pods/FBSDKCoreKit
+  - path: ios/Pods/FBSDKCoreKit/Sources/PrivacyInfo.xcprivacy
+    dependency: ios/Pods/FBSDKCoreKit
+  - path: node_modules/@react-native/x/ios/PrivacyInfo.xcprivacy
+    dependency: node_modules/@react-native/x
+  - path: node_modules/pkg/PrivacyInfo.xcprivacy
+    dependency: node_modules/pkg
+  - path: vendor/PrivacyInfo.xcprivacy
+    dependency: vendor
+  - path: ios/App/PrivacyInfo.xcprivacy
+    dependency: null
+  contains_window: 65536

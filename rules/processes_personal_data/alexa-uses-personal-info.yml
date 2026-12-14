@@ -1,0 +1,45 @@
+rules:
+  - id: lexcode.personal.alexa-uses-personal-info
+    languages: [json]
+    severity: INFO
+    message: Declares "usesPersonalInfo" true among an Alexa skill manifest's privacy answers, the developer's answer to Alexa skill certification that the skill uses the customer's personal information, which is processing personal data (processes_personal_data).
+    # Source: Amazon's skill manifest schema (https://developer.amazon.com/en-US/docs/alexa/smapi/skill-manifest.html):
+    # usesPersonalInfo is a Boolean, "Set to true to indicate that your skill uses customer personal
+    # information; otherwise, set to false", one of the answers certification asks for beside
+    # allowsPurchases, isChildDirected, containsAds and an export flag, all in one object of the top-level
+    # "manifest" (the privacy answers object the declaration files list names as this kind's literal).
+    # Evidence strength, as the privacy manifest's linked data types are: the developer's own answer to the
+    # gatekeeper about what the skill does, not a request for access.
+    # The key is read only in "privacyAndCompliance" directly under the top-level "manifest", and only as
+    # the JSON literal true: false, the key in any other object (publishingInformation, a locale, the
+    # manifest itself), a string that quotes it and a near-miss name (usesPersonalInformation) are left
+    # out, so a true elsewhere never outweighs the answer's false. The object's name is Amazon's key,
+    # which test/release.test.ts lets an Alexa rule file and a fixture hold, exactly as written.
+    # isChildDirected is the declaration-only serves_minors and has no rule.
+    # declaration_kinds names alexa_skill_manifest: a skill.json that also holds "privacy_level" is an LTI
+    # tool configuration too by the list's **/*.json, and the rule reads it only as the one kind.
+    patterns:
+      - pattern: |
+          {..., "manifest": {..., "privacyAndCompliance": {..., "usesPersonalInfo": $V, ...}, ...}, ...}
+      - focus-metavariable: $V
+      - metavariable-regex:
+          metavariable: $V
+          regex: ^true$
+    paths:
+      include:
+        - "skill.json"
+        - "alexa-uses-personal-info.*"
+      exclude:
+        - "**/example/**"
+        - "**/examples/**"
+        - "**/sample/**"
+        - "**/samples/**"
+        - "**/demo/**"
+        - "**/demos/**"
+    metadata:
+      activity: processes_personal_data
+      mentioned: performs
+      declaration_kinds: [alexa_skill_manifest]
+      definition: https://lexlint.io/activities/processes-personal-data
+      provenance: ungovr-original
+      license: MIT

@@ -1,0 +1,52 @@
+rules:
+  - id: lexcode.biometric.android-manifest-biometric
+    languages: [xml]
+    severity: INFO
+    message: Requests $N in an Android app's manifest, so the app can ask the phone to confirm the user with a fingerprint or a face, which may be using biometric data (processes_biometrics).
+    # Signal strength, as the Face ID description and the device-biometric-prompt rules are: the system
+    # compares the fingerprint or the face and the app receives only a yes or a no. USE_BIOMETRIC and the
+    # older USE_FINGERPRINT are requested only to show that prompt. CAMERA is left out, since a photo is
+    # not biometric data.
+    # The manifest merger drops an element marked tools:node="remove" (or "removeAll"), the way an app
+    # turns down a permission a library would add, so that element requests nothing and is left out.
+    # Known gaps (rules/README.md): the match is on the literal tools: prefix, so a manifest that binds
+    # the tools namespace to another prefix and removes the permission with t:node="remove" or
+    # t:node="removeAll" still gives a signal; a <uses-permission> nested inside <application> still
+    # matches; and a vendored manifest (third_party/.../AndroidManifest.xml) is read as the app's own.
+    # A <permission> element defines a permission for other apps to request and is not read.
+    # Attributes match in any order and beside any others; <uses-permission-sdk-23> is the request made
+    # only on Android 6 and later.
+    patterns:
+      - pattern-either:
+          - pattern: <uses-permission android:name="$N" />
+          - pattern: <uses-permission-sdk-23 android:name="$N" />
+      - pattern-not: <uses-permission tools:node="remove" />
+      - pattern-not: <uses-permission tools:node="removeAll" />
+      - pattern-not: <uses-permission-sdk-23 tools:node="remove" />
+      - pattern-not: <uses-permission-sdk-23 tools:node="removeAll" />
+      - pattern-inside: |
+          <manifest ...>
+            ...
+          </manifest>
+      - metavariable-regex:
+          metavariable: $N
+          regex: ^android\.permission\.(USE_BIOMETRIC|USE_FINGERPRINT)$
+    paths:
+      include:
+        - "AndroidManifest.xml"
+        - "android-manifest-biometric.*"
+      exclude:
+        - "**/example/**"
+        - "**/examples/**"
+        - "**/sample/**"
+        - "**/samples/**"
+        - "**/demo/**"
+        - "**/demos/**"
+        - "**/androidTest/**"
+    metadata:
+      activity: processes_biometrics
+      mentioned: performs
+      strength: signal
+      definition: https://lexlint.io/activities/processes-biometrics
+      provenance: ungovr-original
+      license: MIT

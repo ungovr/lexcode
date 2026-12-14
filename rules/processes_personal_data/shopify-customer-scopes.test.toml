@@ -1,0 +1,20 @@
+# lexcode-expect: 4
+# Asks on install for the customer and order scopes, beside a product scope.
+client_id = "0123456789abcdef0123456789abcdef"
+name = "Loyalty points"
+application_url = "https://example.com"
+embedded = true
+
+[build]
+automatically_update_urls_on_dev = true
+
+	[access_scopes]
+# Access the app asks for at install
+scopes = "read_products,read_customers,write_customers, read_orders,write_orders"
+use_legacy_install_flow = false
+
+[auth]
+redirect_urls = [ "https://example.com/auth/callback" ]
+
+[webhooks]
+api_version = "2024-07"

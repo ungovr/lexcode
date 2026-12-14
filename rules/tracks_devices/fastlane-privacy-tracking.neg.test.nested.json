@@ -1,0 +1,11 @@
+[
+  [
+    {
+      "category": "PHONE_NUMBER",
+      "data_protections": [
+        "DATA_LINKED_TO_YOU",
+        "DATA_USED_TO_TRACK_YOU"
+      ]
+    }
+  ]
+]

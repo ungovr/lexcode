@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import { basename, dirname, relative } from 'node:path';
 import { ToolError } from '../errors.js';
 import type { RuleSet } from '../types.js';
-import { listRuleFiles, readRuleFile } from './load.js';
+import { isDeclarationKinds, listRuleFiles, readRuleFile } from './load.js';
 
 const ID_RE = /^lexcode\.[a-z0-9-]+\.[a-z0-9-]+$/;
 
@@ -63,6 +63,10 @@ export function validateRuleFiles(dir: string, rs: RuleSet): string[] {
       }
       if (md['license'] !== 'MIT') meta(rel, `metadata.license is ${String(md['license'])}; expected MIT`);
       if ('cwe' in md || 'cwe' in body) meta(rel, 'a rule must not carry a cwe key');
+      const kinds = md['declaration_kinds'];
+      if (kinds !== undefined && !isDeclarationKinds(kinds)) {
+        meta(rel, 'metadata.declaration_kinds must be a list of non-empty declaration file kind names; the loader reads any other value as no field');
+      }
       if (md['replaces'] !== undefined && !Array.isArray(md['replaces'])) {
         meta(rel, 'metadata.replaces must be a list');
       }

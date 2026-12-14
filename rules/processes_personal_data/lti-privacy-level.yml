@@ -1,0 +1,49 @@
+rules:
+  - id: lexcode.personal.lti-privacy-level
+    languages: [json]
+    severity: INFO
+    message: Sets "privacy_level" to $V in a Canvas extension of an LTI tool configuration, so the learning platform sends the tool the person's name, email or both at each launch, which may be processing personal data (processes_personal_data).
+    # Source: Canvas's LTI 1.3 configuration reference
+    # (https://canvas.instructure.com/doc/api/file.lti_dev_key_config.html): "privacy_level" is a
+    # required key of each object in the "extensions" array, beside "platform" and "settings", with
+    # the values anonymous, public, name_only and email_only. name_only sends the person's name,
+    # email_only their email address and public both and more; anonymous sends none of them and is
+    # left out.
+    # Signal strength, as a permission request or a capability is: the privacy level is what the tool
+    # asks the platform to send at launch, not what the tool does with it.
+    # The key is read only on an extension object. At the top of the file (Canvas's LTI 1.1 tool
+    # record), under "settings", in a placement or among "custom_fields" (a value passed to the tool)
+    # it sets no privacy level, and a JSON string that quotes it is not a key.
+    # The file has no name of its own, so every .json file in scope is handed to the rule. The engine
+    # parses each one unless a conjunct can rule it out first, so the whole-file check for the key
+    # lets it skip the rest (0.035 s to 0.002 s on an 85 KB translation file); a configuration that
+    # names the key only past about 1 MB loses the match (CONTRIBUTING.md, "Cost"). A known gap: the rule
+    # reads any .json whose "extensions" entries carry a "privacy_level", without checking that the file
+    # is otherwise an LTI tool configuration.
+    patterns:
+      - pattern-regex: '(?s)\A(?=.*"privacy_level").*'
+      - pattern: |
+          {..., "extensions": [..., {..., "privacy_level": $V, ...}, ...], ...}
+      - focus-metavariable: $V
+      - metavariable-regex:
+          metavariable: $V
+          regex: ^"(public|name_only|email_only)"$
+    paths:
+      include:
+        - "*.json"
+        - "lti-privacy-level.*"
+      exclude:
+        - "**/example/**"
+        - "**/examples/**"
+        - "**/sample/**"
+        - "**/samples/**"
+        - "**/demo/**"
+        - "**/demos/**"
+    metadata:
+      activity: processes_personal_data
+      mentioned: performs
+      strength: signal
+      declaration_kinds: [lti_tool_configuration]
+      definition: https://lexlint.io/activities/processes-personal-data
+      provenance: ungovr-original
+      license: MIT

@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Slack thread saver",
+  "version": "1.0",
+  "permissions": ["identity", "storage", "channels:history"],
+  "oauth2": {
+    "client_id": "1234567890.apps.example.com",
+    "scopes": ["channels:history", "im:history", "groups:history", "mpim:history"]
+  }
+}

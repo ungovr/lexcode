@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse, stringify } from 'yaml';
+import { loadDeclarationList } from '../declaration-files/list.js';
 import { ToolError } from '../errors.js';
 import type {
   ComponentEntry,
@@ -22,9 +23,10 @@ function isObj(v: unknown): v is Obj {
 }
 
 /**
- * The rule set's home: the directory holding ruleset.yml, classes.yml, registry.snapshot.json and
- * components/. LEXCODE_RULES_HOME replaces it (a rules home for tests, or a vendored rule set); unset,
- * it is the package's rules/ directory, which from src/rules/ and from dist/rules/ is two levels up.
+ * The rule set's home: the directory holding ruleset.yml, classes.yml, registry.snapshot.json,
+ * components/ and declaration-files.snapshot.yml. LEXCODE_RULES_HOME replaces it (a rules home for
+ * tests, or a vendored rule set); unset, it is the package's rules/ directory, which from src/rules/
+ * and from dist/rules/ is two levels up.
  */
 export function bundledRulesDir(): string {
   const override = process.env.LEXCODE_RULES_HOME;
@@ -109,7 +111,21 @@ function toRuleMeta(file: string, body: Obj): RuleMeta {
   // A list holding anything but strings is left out, and the rule is then taken to read every file of its languages.
   const include = isObj(body['paths']) ? body['paths']['include'] : undefined;
   if (Array.isArray(include) && include.length > 0 && include.every((p) => typeof p === 'string')) rule.include = include as string[];
+  const exclude = isObj(body['paths']) ? body['paths']['exclude'] : undefined;
+  if (Array.isArray(exclude) && exclude.length > 0 && exclude.every((p) => typeof p === 'string')) rule.exclude = exclude as string[];
+  const kinds = meta['declaration_kinds'];
+  // An empty list is a rule that reads every file of a format and no declaration as one: it is never named.
+  // A value validate refuses (not a list, or one holding an empty name or a non-string) is read as no field.
+  if (isDeclarationKinds(kinds)) rule.declarationKinds = [...kinds];
   return rule;
+}
+
+/**
+ * Whether `metadata.declaration_kinds` is well formed: a list, possibly empty, of non-empty kind names.
+ * The loader reads any other value as no field, and `validateRuleFiles` refuses it, by this one test.
+ */
+export function isDeclarationKinds(v: unknown): v is string[] {
+  return Array.isArray(v) && v.every((k) => typeof k === 'string' && k !== '');
 }
 
 /**
@@ -224,6 +240,7 @@ export function loadRuleSet(extraDirs: string[] = []): RuleSet {
       rules.push(rule);
     }
   }
+  const declarationList = loadDeclarationList(dir);
   return {
     version: meta['version'],
     registryVersion: String(registryMeta['version'] ?? ''),
@@ -231,6 +248,7 @@ export function loadRuleSet(extraDirs: string[] = []): RuleSet {
     classes: loadClasses(join(dir, 'classes.yml')),
     registry: loadRegistry(join(dir, 'registry.snapshot.json')),
     components: loadComponents(dir),
+    ...(declarationList !== undefined ? { declarationList } : {}),
   };
 }
 

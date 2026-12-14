@@ -1,0 +1,40 @@
+{
+    "title": "Reading Groups",
+    "description": "Forms reading groups from a course roster",
+    "oidc_initiation_url": "https://tool.example.org/lti/login",
+    "target_link_uri": "https://tool.example.org/lti/launch",
+    "public_jwk_url": "https://tool.example.org/lti/jwks",
+    "scopes": [
+        "https://purl.imsglobal.org/spec/lti-nrps/scope/contextmembership.readonly"
+    ],
+    "extensions": [
+        {
+            "domain": "tool.example.org",
+            "tool_id": "reading-groups",
+            "platform": "canvas.instructure.com",
+            "privacy_level": "public",
+            "settings": {
+                "text": "Reading Groups",
+                "placements": [
+                    {
+                        "placement": "course_navigation",
+                        "message_type": "LtiResourceLinkRequest"
+                    }
+                ]
+            }
+        },
+        {
+            "platform": "canvas.instructure.com",
+            "privacy_level": "name_only",
+            "settings": {}
+        },
+        {
+            "settings": {},
+            "privacy_level": "email_only",
+            "platform": "canvas.instructure.com"
+        }
+    ],
+    "custom_fields": {
+        "canvas_course_id": "$Canvas.course.id"
+    }
+}

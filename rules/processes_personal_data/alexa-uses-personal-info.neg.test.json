@@ -1,0 +1,24 @@
+{
+  "manifest": {
+    "manifestVersion": "1.0",
+    "publishingInformation": {
+      "locales": {
+        "en-US": {
+          "name": "Bedtime Stories",
+          "description": "Set \"usesPersonalInfo\": true only if the skill reads the person's name",
+          "usesPersonalInfo": true
+        }
+      },
+      "category": "KIDS_STORIES",
+      "usesPersonalInfo": true
+    },
+    "privacyAndCompliance": {
+      "allowsPurchases": true,
+      "usesPersonalInfo": false,
+      "usesPersonalInformation": true,
+      "isChildDirected": true,
+      "containsAds": true
+    },
+    "usesPersonalInfo": true
+  }
+}

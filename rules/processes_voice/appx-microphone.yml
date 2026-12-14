@@ -1,0 +1,38 @@
+rules:
+  - id: lexcode.voice.appx-microphone
+    languages: [generic]
+    severity: INFO
+    message: Declares the microphone device capability (<DeviceCapability Name="microphone"/>) in a Windows package manifest, the capability Windows asks the person about before the app records from the microphone, which may be processing a human voice (processes_voice).
+    # Source: Microsoft's app capability declarations
+    # (https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/app-capability-declarations,
+    # reached from the list's source page for UWP apps): device capabilities are DeviceCapability
+    # elements under Capabilities, and microphone "provides access to the microphone's audio feed,
+    # which allows the app to record audio".
+    # Signal strength, as the Android RECORD_AUDIO permission and the Info.plist microphone description
+    # are: a capability request shows that the app asks for the device, not that it records, which the
+    # code rules carry as evidence. The webcam capability is the video feed only and is left out.
+    # The engine's xml rules read no .appxmanifest file, so this is a generic rule over its text, with
+    # the Name attribute in either quote and beside any other attribute. A DeviceCapability inside an
+    # XML comment or a CDATA section, on one line or across lines, declares nothing and is left out.
+    patterns:
+      - pattern-regex: '<DeviceCapability\b[^>]*\sName\s*=\s*["'']microphone["'']'
+      - pattern-not-regex: '(?s)<!--.*?-->'
+      - pattern-not-regex: '(?s)<!\[CDATA\[.*?\]\]>'
+    paths:
+      include:
+        - "Package.appxmanifest"
+        - "appx-microphone.*"
+      exclude:
+        - "**/example/**"
+        - "**/examples/**"
+        - "**/sample/**"
+        - "**/samples/**"
+        - "**/demo/**"
+        - "**/demos/**"
+    metadata:
+      activity: processes_voice
+      mentioned: performs
+      strength: signal
+      definition: https://lexlint.io/activities/processes-voice
+      provenance: ungovr-original
+      license: MIT

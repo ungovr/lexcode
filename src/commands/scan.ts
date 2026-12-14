@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { isAbsolute, join, resolve } from 'node:path';
 import { trackTempDir } from '../cleanup.js';
 import { matchComponents } from '../components/match.js';
+import { findDeclarationFiles } from '../declaration-files/find.js';
 import { readLexlintYml } from '../declaration/lexlint-yml.js';
 import { ToolError } from '../errors.js';
 import { pathPresent } from '../fsread.js';
@@ -213,6 +214,9 @@ export async function scan(o: ScanOptions): Promise<EvidenceRecord> {
       }
     }
     const rulesRun = countRulesRun(rs, rs.rules, countedFiles, ecosystemsFound(files), plan);
+    // The declaration files in scope, each with the rules the engine hands it to; never evidence (#15301).
+    const declared = findDeclarationFiles(root, files, plan.rules, rs, new Set(plan.targets));
+    notices.push(...declared.notices);
 
     let matches: EngineMatch[] = [];
     let fileErrors = 0;
@@ -258,6 +262,7 @@ export async function scan(o: ScanOptions): Promise<EvidenceRecord> {
       fileErrors,
       unreadFiles,
       notices,
+      declarationFiles: declared.section,
     });
   } finally {
     await release();
@@ -285,9 +290,15 @@ export function summaryLine(r: EvidenceRecord, recordPath: string | undefined): 
   const performs = r.activities.filter((a) => a.mentioned === 'performs').length;
   const enables = r.activities.filter((a) => a.mentioned === 'enables').length;
   const tail = recordPath ? `record written to ${recordPath}` : 'no record file written';
+  // A file that is two kinds is one file; it is unread when no rule reads it under any kind.
+  const declared = new Map<string, boolean>();
+  for (const k of r.declaration_files) for (const f of k.files) declared.set(f.path, (declared.get(f.path) ?? false) || f.read_by.length > 0);
+  const unread = [...declared.values()].filter((read) => !read).length;
+  const declarations =
+    declared.size > 0 ? `; ${count(declared.size)} declaration ${declared.size === 1 ? 'file' : 'files'}, ${count(unread)} not read by LexCode` : '';
   return (
     `lexcode scan: ${count(r.scope.files)} files read; ${performs} ${performs === 1 ? 'activity' : 'activities'} with performs evidence, ` +
-    `${enables} with enables evidence, ${r.signals.length} ${r.signals.length === 1 ? 'signal' : 'signals'}; ${tail}\n`
+    `${enables} with enables evidence, ${r.signals.length} ${r.signals.length === 1 ? 'signal' : 'signals'}; ${tail}${declarations}\n`
   );
 }
 

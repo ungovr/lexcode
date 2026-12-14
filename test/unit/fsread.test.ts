@@ -8,7 +8,7 @@ import { readActivitiesMd } from '../../src/declaration/activities-md.js';
 import { readLexlintYml } from '../../src/declaration/lexlint-yml.js';
 import { selectDeclaration } from '../../src/declaration/select.js';
 import { ToolError } from '../../src/errors.js';
-import { MAX_CONFIG_BYTES, readRegularFile } from '../../src/fsread.js';
+import { MAX_CONFIG_BYTES, readRegularFile, readRegularHead } from '../../src/fsread.js';
 import { readAppScope } from '../../src/commands/scan.js';
 
 const made: string[] = [];
@@ -155,5 +155,43 @@ describe('the three declaration and configuration readers', () => {
     symlinkSync(join(elsewhere, 'side.yml'), join(elsewhere, 's.yml'));
     expect(() => selectDeclaration(root, join(elsewhere, 'l.yml'))).toThrow(/symbolic link/);
     expect(() => loadSidecar(root, join(elsewhere, 's.yml'))).toThrow(/symbolic link/);
+  });
+});
+
+describe('readRegularHead', () => {
+  it('returns a file smaller than the window whole, and no more than the window of a larger one', () => {
+    const d = dir();
+    writeFileSync(join(d, 'small.json'), '{"a": 1}');
+    writeFileSync(join(d, 'large.json'), 'x'.repeat(70_000));
+    writeFileSync(join(d, 'empty.json'), '');
+    expect(Buffer.from(readRegularHead(join(d, 'small.json'), 65_536)).toString()).toBe('{"a": 1}');
+    expect(readRegularHead(join(d, 'large.json'), 65_536).byteLength).toBe(65_536);
+    expect(readRegularHead(join(d, 'empty.json'), 65_536).byteLength).toBe(0);
+    expect(Buffer.from(readRegularHead(join(d, 'small.json'), 4, { insideRoot: d })).toString()).toBe('{"a"');
+  });
+
+  it.runIf(posix)('refuses a symbolic link, even to a regular file inside the root', () => {
+    const d = dir();
+    writeFileSync(join(d, 'real.json'), '{}');
+    symlinkSync(join(d, 'real.json'), join(d, 'link.json'));
+    expect(() => readRegularHead(join(d, 'link.json'), 65_536, { insideRoot: d })).toThrow(/is a symbolic link/);
+  });
+
+  it.runIf(posix)('refuses a FIFO without blocking on it', () => {
+    const d = dir();
+    try {
+      execFileSync('mkfifo', [join(d, 'pipe.json')]);
+    } catch {
+      return; // no mkfifo on this platform
+    }
+    expect(() => readRegularHead(join(d, 'pipe.json'), 65_536, { insideRoot: d })).toThrow(/is not a regular file/);
+  });
+
+  it('takes the root\'s real path when the caller gives it, and refuses a file outside it', () => {
+    const d = dir();
+    mkdirSync(join(d, 'repo'));
+    writeFileSync(join(d, 'repo', 'a.json'), '{}');
+    expect(readRegularHead(join(d, 'repo', 'a.json'), 8, { insideRoot: join(d, 'repo'), insideRealRoot: join(d, 'repo') }).byteLength).toBe(2);
+    expect(() => readRegularHead(join(d, 'repo', 'a.json'), 8, { insideRoot: join(d, 'repo'), insideRealRoot: join(d, 'other') })).toThrow(/outside the repository/);
   });
 });

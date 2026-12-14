@@ -6,6 +6,9 @@ rules:
     # Apple grants the entitlement on request, for Verify with Wallet only. Its companion key
     # (.merchant-identifiers) is not matched again, and Apple Pay's in-app-payments entitlement is not an
     # identity request. The engine's xml rules do not read an .entitlements file, so this is a generic rule.
+    # declaration_kinds names apple_entitlements: a .entitlements file named system_prompt* or
+    # accessibility-statement* is also a system prompt or an accessibility record by the list's patterns,
+    # and the rule reads it only as entitlements.
     pattern-regex: '<key>com\.apple\.developer\.in-app-identity-presentment</key>'
     paths:
       include:
@@ -23,6 +26,7 @@ rules:
     metadata:
       activity: relies_on_digital_identity
       mentioned: performs
+      declaration_kinds: [apple_entitlements]
       strength: signal
       definition: https://lexlint.io/glossary#relies-on-a-digital-identity
       provenance: ungovr-original

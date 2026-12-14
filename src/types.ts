@@ -57,6 +57,8 @@ export interface EvidenceRecord {
   scope: ScopeInfo;
   activities: ActivityRow[];
   signals: SignalRow[];
+  /** The files on LexLint's activity declaration files list found in scope (#15301). Never evidence. */
+  declaration_files: DeclarationSection[];
   searched_not_found: NotFoundRow[];
   components: ComponentRow[];
   ignored: IgnoredEvidence[];
@@ -79,6 +81,14 @@ export interface RuleMeta {
   wholeFilePrefilter?: true;
   /** The rule's `paths.include` patterns, when it has a non-empty list of them. */
   include?: string[];
+  /** The rule's `paths.exclude` patterns, when it has a non-empty list of them. */
+  exclude?: string[];
+  /**
+   * `metadata.declaration_kinds`, when the rule lists them: the declaration file kinds it reads as declarations.
+   * A rule that carries it is named in a listed file's `read_by` only under these kinds, and never when it is
+   * empty (#15301).
+   */
+  declarationKinds?: string[];
 }
 
 export interface RegistryEntry {
@@ -101,6 +111,42 @@ export interface ComponentEntry {
   source: string;
 }
 
+/** One kind of activity declaration file, as the snapshot of UnGovr's list holds it (#15301). */
+export interface DeclarationKind {
+  kind: string;
+  name: string;
+  /** Repo-relative globs; see compilePattern. */
+  patterns: string[];
+  /** A literal the file's first CONTAINS_WINDOW bytes must hold; absent when the path alone decides. */
+  contains?: string;
+  read: 'keys' | 'prose' | 'both';
+  /** The activities the file suggests, in list order. A hint is never evidence. */
+  hints: { id: string; when: string }[];
+}
+
+/**
+ * One kind of declaration file as the record lists it: the kind's hints once, each at signal strength (a
+ * pointer for a reader, never a finding), and the files of that kind in scope with the rules that read each.
+ */
+export interface DeclarationSection {
+  kind: string;
+  name: string;
+  read: 'keys' | 'prose' | 'both';
+  hints: { id: string; when: string; strength: 'signal' }[];
+  files: { path: string; read_by: string[]; dependency?: string; note?: string }[];
+}
+
+/** rules/declaration-files.snapshot.yml, checked against its digest. */
+export interface DeclarationList {
+  /** The UnGovr commit the snapshot was taken from. */
+  from: string;
+  digest: string;
+  dependencyDirs: string[];
+  kinds: DeclarationKind[];
+  /** The match cases both repos' tests run, as the snapshot holds them. */
+  cases: unknown;
+}
+
 export interface RuleSet {
   version: string;
   registryVersion: string;
@@ -108,6 +154,8 @@ export interface RuleSet {
   classes: Map<string, DetectionClass>;
   registry: Map<string, RegistryEntry>;
   components: ComponentEntry[];
+  /** Absent when the rules home has no declaration files snapshot (a vendored rule set that predates it). */
+  declarationList?: DeclarationList;
 }
 
 export interface Dependency {

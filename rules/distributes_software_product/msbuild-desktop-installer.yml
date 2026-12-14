@@ -53,6 +53,7 @@ rules:
     metadata:
       activity: distributes_software_product
       mentioned: performs
+      declaration_kinds: [windows_app_manifest]
       definition: https://lexlint.io/activities/distributes-software-product
       provenance: ungovr-original
       license: MIT

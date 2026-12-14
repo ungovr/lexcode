@@ -1,0 +1,34 @@
+{
+  "_metadata": {
+    "major_version": 1
+  },
+  "display_information": {
+    "name": "channels:history",
+    "description": "Will ask for im:history and groups:history later"
+  },
+  "oauth_config": {
+    "redirect_urls": ["channels:history"],
+    "scopes": {
+      "bot": [
+        "chat:write",
+        "chat:write.public",
+        "channels:read",
+        "groups:read",
+        "im:write",
+        "history"
+      ],
+      "user": [
+        "channels:manage",
+        "mpim:read"
+      ]
+    }
+  },
+  "settings": {
+    "event_subscriptions": {
+      "bot_events": ["channels:history", "message.im"]
+    }
+  },
+  "scopes": {
+    "bot": ["channels:history", "im:history"]
+  }
+}

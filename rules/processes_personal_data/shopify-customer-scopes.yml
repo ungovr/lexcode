@@ -1,0 +1,55 @@
+rules:
+  - id: lexcode.personal.shopify-customer-scopes
+    languages: [generic]
+    severity: INFO
+    message: Requests the $SCOPE access scope in a Shopify app configuration (access_scopes.scopes), the grant to read or write a store's customers or orders, which may be processing personal data (processes_personal_data).
+    # Source: Shopify's app configuration reference
+    # (https://shopify.dev/docs/apps/build/cli-for-apps/app-configuration): the app's configuration is
+    # shopify.app.toml, or a named one, and its [access_scopes] table holds "scopes", a string with a
+    # comma-separated list of the access scopes the app requests during authorization. Shopify's access
+    # scopes reference (https://shopify.dev/docs/api/usage/access-scopes): read_customers and
+    # write_customers reach the Customer object, and "read_orders provides read access and write_orders
+    # provides read and write access" to orders, abandoned checkouts and transactions; "any scope that
+    # writes a resource also grants read access to it". Its protected customer data page
+    # (https://shopify.dev/docs/apps/launch/protected-customer-data) names customers ("name, addresses,
+    # email, and phone number") and orders ("data that relate to a single customer") as protected
+    # customer data, so an order scope is a customer-data scope. write_orders reads orders as read_orders
+    # does, and is matched beside the three scopes the declaration files list names.
+    # Signal strength, as an Android permission request is: the app asks for the access, and the request
+    # is not the use of it.
+    # The engine has no TOML parser, so this is a generic rule over the text, three terms that must all
+    # hold: the [access_scopes] table, from its header to the next line that opens with [; a "scopes" key at the
+    # start of a line in it, with a basic or a literal string; and the scope name inside that string,
+    # with no letter, digit, underscore, dot or hyphen beside it. read_products is left out, as are the
+    # near-miss names (read_customer_events, unauthenticated_read_customers, read_all_orders),
+    # "optional_scopes", a "scopes" key outside the table or in a table with a longer name, a name after
+    # the string's closing quote, and a line commented out with #, which the key's anchor at the start of
+    # its line keeps out. read_draft_orders (DraftOrder) is not matched; the protected customer data page
+    # counts draft orders as order data, so rules/README.md lists it as a known gap. The rule reads lines,
+    # not TOML, so rules/README.md also lists as gaps a quoted key ("scopes" = ...), a basic string with an
+    # escaped quote, a scope inside a multi-line string that looks like the table (read), and a very large
+    # file (a file error, and no match).
+    patterns:
+      - pattern-regex: '(?m)^[ \t]*\[access_scopes\][^\n]*+(?:\n(?![ \t]*\[)[^\n]*+)*+'
+      - pattern-regex: '(?m)^[ \t]*scopes[ \t]*=[ \t]*(?:"[^"\n]*+"|''[^''\n]*+'')'
+      - pattern-regex: '(?<![\w.-])(?P<SCOPE>read_customers|write_customers|read_orders|write_orders)(?![\w.-])'
+      - focus-metavariable: $SCOPE
+    paths:
+      include:
+        - "shopify.app.toml"
+        - "shopify.app.*.toml"
+        - "shopify-customer-scopes.*"
+      exclude:
+        - "**/example/**"
+        - "**/examples/**"
+        - "**/sample/**"
+        - "**/samples/**"
+        - "**/demo/**"
+        - "**/demos/**"
+    metadata:
+      activity: processes_personal_data
+      mentioned: performs
+      strength: signal
+      definition: https://lexlint.io/activities/processes-personal-data
+      provenance: ungovr-original
+      license: MIT

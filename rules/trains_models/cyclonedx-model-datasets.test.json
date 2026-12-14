@@ -1,0 +1,76 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "machine-learning-model",
+      "bom-ref": "claims-ranker",
+      "name": "claims-ranker",
+      "version": "3.0.0",
+      "modelCard": {
+        "modelParameters": {
+          "task": "classification",
+          "datasets": [{ "ref": "claims-2025" }]
+        }
+      }
+    }
+  },
+  "components": [
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "intake-classifier",
+      "name": "intake-classifier",
+      "version": "1.4.0",
+      "modelCard": {
+        "modelParameters": {
+          "approach": { "type": "supervised" },
+          "task": "classification",
+          "architectureFamily": "transformer network",
+          "datasets": [
+            {
+              "type": "dataset",
+              "name": "support-tickets-2025",
+              "contents": { "url": "https://data.example.org/tickets-2025.parquet" },
+              "classification": "internal"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "modelCard": {
+        "modelParameters": {
+          "datasets": [{ "ref": "claims-2025" }, { "ref": "claims-2024" }],
+          "task": "regression"
+        }
+      },
+      "name": "cost-estimator",
+      "type": "machine-learning-model",
+      "bom-ref": "cost-estimator"
+    },
+    {
+      "type": "application",
+      "name": "claims-portal",
+      "version": "5.2.0",
+      "components": [
+        {
+          "type": "machine-learning-model",
+          "name": "fraud-scorer",
+          "modelCard": {
+            "modelParameters": {
+              "datasets": [{ "type": "dataset", "name": "chargebacks" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "claims-2025",
+      "name": "claims-2025",
+      "data": [{ "type": "dataset", "name": "claims-2025" }]
+    }
+  ]
+}

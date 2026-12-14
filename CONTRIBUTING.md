@@ -52,6 +52,15 @@ lexcode's rules are MIT, so anyone may use them for anything. One copied rule
 would end that for the whole set. Every rule says so in its metadata:
 `provenance: ungovr-original` and `license: MIT`.
 
+A rule whose `paths.include` reads every file of a format (`*.json`,
+`*.html`) lists the declaration file kinds it reads as declarations in
+`metadata.declaration_kinds` (`[lti_tool_configuration]`), and is named in a
+file's `read_by` only under those kinds; an empty list (`[]`) is a rule that
+reads no declaration as one. So does a rule whose `paths.include` names a file
+name two kinds share (`manifest.json`, a browser extension's and a Slack
+app's). `test/unit/declaration-files-find.test.ts` fails when such a rule can
+be handed another kind's file and lists none.
+
 ## Adding a package to the component map
 
 The component map (`rules/components/npm.yml`, `pypi.yml`, `go.yml`,
@@ -114,6 +123,7 @@ Java, Kotlin and the JVM build files carry a prefix too:
 | Maven | `maven-<what>` | `maven-<what>.yml`, fixtures `maven-<what>.test.xml` and `.neg.test.xml`; `languages: [xml]`, and `paths.include` lists `pom.xml` and `maven-<what>.*` so the fixture is scanned |
 | Gradle (Groovy) | `gradle-<what>` | `gradle-<what>.yml`, `.test.gradle`, `.neg.test.gradle`; `languages: [generic]` over `*.gradle` |
 | Gradle (Kotlin DSL) | `gradle-kts-<what>` | `gradle-kts-<what>.yml`, `.test.gradle.kts`, `.neg.test.gradle.kts`; `languages: [kotlin]` over `*.gradle.kts` |
+| Android manifest | `android-manifest-<what>` | `android-manifest-<what>.yml`, `.test.xml`, `.neg.test.xml`; `languages: [xml]`, and `paths.include` lists `AndroidManifest.xml` and `android-manifest-<what>.*` so the fixture is scanned |
 
 PHP and Composer carry a prefix as well:
 
@@ -136,6 +146,16 @@ C# and the MSBuild files carry a prefix as well:
 |---|---|---|
 | C# | `cs-<what>` | `cs-<what>.yml`, `.test.cs`, `.neg.test.cs`; `languages: [csharp]` |
 | MSBuild | `msbuild-<what>` | `msbuild-<what>.yml`, fixtures `msbuild-<what>.test.csproj` and `.neg.test.csproj`; `languages: [generic]`, and `paths.include` lists the MSBuild names the rule reads (`*.csproj`, `*.props`, `*.nuspec`) and `msbuild-<what>.*` so the fixture is scanned |
+| Windows package manifest | `appx-<what>` | `appx-<what>.yml`, `.test.appxmanifest`, `.neg.test.appxmanifest`; `languages: [generic]`, and `paths.include` lists `Package.appxmanifest` and `appx-<what>.*` so the fixture is scanned |
+| LTI tool configuration (Canvas JSON) | `lti-<what>` | `lti-<what>.yml`, fixtures `lti-<what>.test.json` and `.neg.test.json`, each with its `.expect` file; `languages: [json]`, and `paths.include` lists `*.json`, since the configuration has no file name of its own, and `lti-<what>.*` |
+| Alexa skill manifest | `alexa-<what>` | `alexa-<what>.yml`, fixtures `alexa-<what>.test.json` and `.neg.test.json`, each with its `.expect` file; `languages: [json]`, and `paths.include` lists `skill.json` and `alexa-<what>.*` so the fixture is scanned |
+| Browser extension manifest | `webext-<what>` | `webext-<what>.yml`, fixtures `webext-<what>.test.json` and `.neg.test.json`, each with its `.expect` file, and a middle word for another form (`.test.mv2.json`) or a look-alike file (`.neg.test.pwa.json`); `languages: [json]`, `paths.include` lists `manifest.json` and `webext-<what>.*`, and `metadata.declaration_kinds` is `[browser_extension_manifest]`, since a Slack app manifest and a web app manifest share the file name |
+| Slack app manifest | `slack-<what>` | `slack-<what>.yml`, fixtures `slack-<what>.test.json` and `.neg.test.json`, each with its `.expect` file, and a look-alike file with a middle word (`.neg.test.webext.json`); `languages: [json]`, `paths.include` lists `manifest.json` and `slack-<what>.*`, and `metadata.declaration_kinds` is `[slack_app_manifest]`, since a browser extension manifest shares the file name |
+| Shopify app configuration | `shopify-<what>` | `shopify-<what>.yml`, `.test.toml`, `.neg.test.toml`, and a middle word for another form (`.test.literal.toml`); `languages: [generic]`, and `paths.include` lists `shopify.app.toml`, `shopify.app.*.toml` and `shopify-<what>.*` so the fixture is scanned |
+| Google Apps Script manifest | `apps-script-<what>` | `apps-script-<what>.yml`, fixtures `apps-script-<what>.test.json` and `.neg.test.json`, each with its `.expect` file; `languages: [json]`, and `paths.include` lists `appsscript.json` and `apps-script-<what>.*` so the fixture is scanned |
+| SMART App Launch configuration | `smart-<what>` | `smart-<what>.yml`, fixtures `smart-<what>.test.smart-configuration` and `.neg.test.smart-configuration`, each with its `.expect` file, since the file has no extension and its JSON holds no comment; `languages: [generic]`, since no language the engine parses reaches a file with no extension, and `paths.include` lists `**/.well-known/smart-configuration` and `smart-<what>.*` so the fixture is scanned |
+| SPDX document | `spdx-<what>` | `spdx-<what>.yml`, fixtures `spdx-<what>.test.json` and `.neg.test.json`, each with its `.expect` file; `languages: [json]`, and `paths.include` lists `*.spdx.json` and `spdx-<what>.*` so the fixture is scanned, and `metadata.declaration_kinds` is `[spdx_document]`, since a `*.spdx.json` is also a `.json` the LTI tool configuration kind's pattern takes |
+| CycloneDX bill of materials | `cyclonedx-<what>` | `cyclonedx-<what>.yml`, fixtures `cyclonedx-<what>.test.json` and `.neg.test.json`, each with its `.expect` file; `languages: [json]`, `paths.include` lists `bom.json`, `*.cdx.json` and `cyclonedx-<what>.*`, and `metadata.declaration_kinds` is `[cyclonedx_bom]`, since `*.cdx.json` is an extension include |
 
 A C# rule is `lexcode.<activity-short>.cs-<what>` and an MSBuild rule is
 `lexcode.<activity-short>.msbuild-<what>`. A C# rule names a library API or a
@@ -156,6 +176,7 @@ Swift, Rust, the Apple configuration files and Cargo carry a prefix as well:
 | Info.plist | `ios-plist-<what>` | `ios-plist-<what>.yml`, `.test.plist`, `.neg.test.plist`; `languages: [xml]`, and `paths.include` lists `Info.plist`, `*-Info.plist` and `ios-plist-<what>.*` |
 | Info.plist keys set in the Xcode project | `xcode-infoplist-<what>` | `xcode-infoplist-<what>.yml`, `.test.pbxproj`, `.neg.test.pbxproj`; `languages: [generic]`, over `project.pbxproj` |
 | Privacy manifest | `xcprivacy-<what>` | `xcprivacy-<what>.yml`, `.test.xcprivacy`, `.neg.test.xcprivacy`; `languages: [generic]`, and `paths.include` lists `*.xcprivacy` and `xcprivacy-<what>.*` |
+| App Store privacy answers kept by fastlane | `fastlane-<what>` | `fastlane-<what>.yml`, fixtures `fastlane-<what>.test.json` and `.neg.test.json`, each with its `.expect` file, and a middle word for a negative of another shape (`.neg.test.nested.json`, a root array that holds an array); `languages: [json]`, and `paths.include` lists `app_privacy_details.json` and `fastlane-<what>.*` so the fixture is scanned |
 | Entitlements | `entitlements-<what>` | `entitlements-<what>.yml`, `.test.entitlements`, `.neg.test.entitlements`; `languages: [generic]`, and `paths.include` lists `*.entitlements` and `entitlements-<what>.*` |
 | Xcode project | `xcode-<what>` | `xcode-<what>.yml`, `.test.pbxproj`, `.neg.test.pbxproj`; `languages: [generic]`, and `paths.include` lists `project.pbxproj` and `xcode-<what>.*` |
 | Cargo | `cargo-<what>` | `cargo-<what>.yml`, `.test.toml`, `.neg.test.toml`; `languages: [generic]`, and `paths.include` lists `Cargo.toml` (and `dist-workspace.toml` for a release packaging rule) and `cargo-<what>.*` |
@@ -217,6 +238,9 @@ cache (`lexcode engine path` prints where it is) with only that rule over the
 app's source directory. When it is slow, split the
 rule, or add a `pattern-regex` conjunct that names the vendor's package or
 class so the engine can skip the file (see the anchor rules above).
+`scripts/rule-cost.mjs` does not time configuration-file rules (xml, json and
+generic rules over named files), so such a rule is timed with the engine's
+`--time` over real or synthetic files, and its report gives per-file seconds.
 
 A conjunct that checks the whole file for a name has a reach. Write it as one
 greedy literal, `'(?s)\A(?=.*FirebaseAnalytics).*'`, one per `pattern-regex`,

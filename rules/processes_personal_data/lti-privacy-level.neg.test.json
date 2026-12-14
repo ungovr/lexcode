@@ -1,0 +1,31 @@
+{
+    "title": "Quiz Timer",
+    "description": "Set \"privacy_level\": \"public\" in the extension only if the tool needs names",
+    "oidc_initiation_url": "https://tool.example.org/lti/login",
+    "target_link_uri": "https://tool.example.org/lti/launch",
+    "privacy_level": "public",
+    "extensions": [
+        {
+            "platform": "canvas.instructure.com",
+            "privacy_level": "anonymous",
+            "default_privacy_level": "public",
+            "settings": {
+                "text": "Quiz Timer",
+                "privacy_level": "name_only",
+                "placements": [
+                    {
+                        "placement": "assignment_selection",
+                        "privacy_level": "email_only"
+                    }
+                ]
+            }
+        },
+        {
+            "platform": "canvas.instructure.com",
+            "privacy_level": "public_name"
+        }
+    ],
+    "custom_fields": {
+        "privacy_level": "public"
+    }
+}

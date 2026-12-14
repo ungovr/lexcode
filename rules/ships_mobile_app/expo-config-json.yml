@@ -3,6 +3,8 @@ rules:
     languages: [json]
     severity: INFO
     message: Configures an Expo app with an iOS bundle identifier or an Android package name, which is preparing an app for Apple's or Google's store (ships_mobile_app).
+    # declaration_kinds names expo_app_config: an app.json that also holds "privacy_level" is an LTI tool
+    # configuration too by the list's **/*.json, and the rule reads it only as the one kind.
     pattern-either:
       - pattern: |
           {..., "expo": {..., "ios": {..., "bundleIdentifier": $ID, ...}, ...}, ...}
@@ -22,6 +24,7 @@ rules:
     metadata:
       activity: ships_mobile_app
       mentioned: performs
+      declaration_kinds: [expo_app_config]
       definition: https://lexlint.io/activities/ships-mobile-app
       provenance: ungovr-original
       license: MIT

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- lexcode-expect: 1 -->
+<!-- Records from the microphone: the device capability, beside the webcam. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  IgnorableNamespaces="uap">
+
+  <Identity Name="Example.FieldNotes" Publisher="CN=Example" Version="1.0.0.0" />
+
+  <Properties>
+    <DisplayName>Field Notes</DisplayName>
+    <PublisherDisplayName>Example</PublisherDisplayName>
+  </Properties>
+
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <DeviceCapability Name="webcam"/>
+    <DeviceCapability Name="microphone"/>
+  </Capabilities>
+
+</Package>

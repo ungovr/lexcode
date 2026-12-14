@@ -1,0 +1,57 @@
+rules:
+  - id: lexcode.personal.webext-personal-data
+    languages: [json]
+    severity: INFO
+    message: Requests $P in a browser extension manifest, access to the person's browsing history, their cookies or every site they visit, which may be processing personal data (processes_personal_data).
+    # Source: Chrome's manifest reference (https://developer.chrome.com/docs/extensions/reference/manifest),
+    # its permissions page (https://developer.chrome.com/docs/extensions/develop/concepts/declare-permissions)
+    # and match patterns page (https://developer.chrome.com/docs/extensions/develop/concepts/match-patterns),
+    # and MDN's permissions key (https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/permissions).
+    # "permissions" is an array of strings at the top of manifest.json; "history" and "cookies" are API
+    # permissions there. Host access is a match pattern: under "host_permissions" in Manifest V3, and in
+    # "permissions" itself in Manifest V2. <all_urls> matches any URL of a permitted scheme, and a "*" host
+    # matches every host, so *://*/*, https://*/* and http://*/* are every site too. Chrome ignores the
+    # path of a host permission, so a "*" host with any path (https://*/api/*) is every site as well.
+    # Signal strength, as an Android permission request is: the extension asks for the access, and the
+    # request is not the use of it.
+    # Host patterns are read in either key under any manifest version. "cookies" carries no install warning
+    # (Chrome's permissions list, https://developer.chrome.com/docs/extensions/reference/permissions-list)
+    # and reaches only the hosts the manifest also grants ("along with host permissions for any hosts whose
+    # cookies you want to access", https://developer.chrome.com/docs/extensions/reference/api/cookies).
+    # Read only in an object that holds "manifest_version", which every extension manifest carries and a
+    # web app manifest or a Slack app manifest (both also named manifest.json) does not. The engine matches
+    # a JSON object's keys in any order, so "manifest_version" may come last. A known gap: the object may
+    # sit at any depth, so a look-alike nested in another JSON file that holds "manifest_version" and a
+    # "permissions" array is read as a manifest.
+    # Left out: storage, activeTab (the current tab, on the person's own click), tabs, a single named host,
+    # the optional permissions (asked for at run time), content script "matches", and the same strings
+    # under another key or in a nested object.
+    patterns:
+      - pattern-either:
+          - pattern: |
+              {..., "manifest_version": $MV, ..., "permissions": [..., $P, ...], ...}
+          - pattern: |
+              {..., "manifest_version": $MV, ..., "host_permissions": [..., $P, ...], ...}
+      - focus-metavariable: $P
+      - metavariable-regex:
+          metavariable: $P
+          regex: ^"(history|cookies|<all_urls>|(\*|https?)://\*/.*)"$
+    paths:
+      include:
+        - "manifest.json"
+        - "webext-personal-data.*"
+      exclude:
+        - "**/example/**"
+        - "**/examples/**"
+        - "**/sample/**"
+        - "**/samples/**"
+        - "**/demo/**"
+        - "**/demos/**"
+    metadata:
+      activity: processes_personal_data
+      mentioned: performs
+      strength: signal
+      declaration_kinds: [browser_extension_manifest]
+      definition: https://lexlint.io/activities/processes-personal-data
+      provenance: ungovr-original
+      license: MIT
