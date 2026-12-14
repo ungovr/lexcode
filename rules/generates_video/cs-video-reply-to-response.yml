@@ -164,6 +164,14 @@ rules:
         from: $V
         to: $L
         by-side-effect: true
+    pattern-sanitizers:
+      # The status of a video model's HTTP response is no clip it made, as in the chat and Gemini
+      # evidence rules (#13205 A5, #13531 R5). Each is pinned by
+      # cs-video-reply-to-response.neg.test.status.cs; the status sent with the body still counts
+      # (cs-video-reply-to-response.test.status.cs).
+      - pattern: $R.StatusCode
+      - pattern: $R.IsSuccessStatusCode
+      - pattern: $R.ReasonPhrase
     pattern-sinks:
       # Copied into every C# generation rule; test/unit/cs-reply-sinks.test.ts holds the nine copies
       # to one set (the four signal rules add one wiring regex to the Blazor sink), so an edit here
@@ -206,11 +214,16 @@ rules:
                   - pattern: public $R $ACTION(...) => $X;
                   # The expression-body pattern also binds a block body; only an expression counts.
                   # A block of one compound statement binds as that statement (a whole try, using,
-                  # if or loop), which is no value, so a statement keyword drops too (#13205 A5); a
-                  # return inside it is read by the return branch above.
+                  # if, switch, lock, loop, unsafe or fixed), which is no value, so a statement
+                  # keyword drops too (#13205 A5); a return inside it is read by the return branch
+                  # above. Each keyword is pinned by a lone statement that stores the reply in
+                  # cs-chat-reply-to-response.test.paths.cs (#13531 R2). Two are not listed, since
+                  # deleting them changed nothing on Opengrep 1.33.1: the engine binds `await using`
+                  # as `using`, and reads no taint in a checked or unchecked block at all, a return
+                  # inside one included (the same fixture holds both as no match).
                   - metavariable-regex:
                       metavariable: $X
-                      regex: ^(?![{]|(?:try|if|using|foreach|for|while|do|switch|lock|checked|unchecked|unsafe|fixed)\b|await\s+(?:foreach|using)\b)
+                      regex: ^(?![{]|(?:try|if|using|foreach|for|while|do|switch|lock|unsafe|fixed)\b|await\s+foreach\b)
                   # It binds a one-statement block too ({ Log(x); } as => Log(x)), so the action
                   # must return a value.
                   - metavariable-regex:

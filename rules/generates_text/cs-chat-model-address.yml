@@ -72,13 +72,12 @@ rules:
               metavariable: $URL
               regex: &address '^(?:(?:System\.)?[Ss]tring\.Format\(\s*)?(?:\$@?|@\$?)?"https://(?:api\.openai\.com/v1/(?:chat/completions|completions|responses)|api\.anthropic\.com/v1/messages|api\.mistral\.ai/v1/chat/completions|api\.groq\.com/openai/v1/chat/completions|api\.deepseek\.com/(?:v1/)?chat/completions)/?(?:\?(?:[^"{]|\{(?:[^{}"]|"[^"]*")*\}|"\s*\+\s*(?:[^"]|"[^"]*")*?\s*\+\s*\$?@?")*(?:"\s*\+(?:[^"]|"[^"]*")*|\{(?:[^{}"]|"[^"]*")*)?)?(?:"\s*(?:,.*\))?)?$'
       # 2. The address held in a local, declared or assigned, and sent after it in the same block.
+      # The var form also reads a typed local; a holder of its own changed no fixture or probe and
+      # was dropped (#13531 R3). The assignment holder is pinned in *.test.built.cs.
       - patterns:
           - pattern-either:
               - pattern-inside: |
                   var $URL = $ADDR;
-                  ...
-              - pattern-inside: |
-                  $TYPE $URL = $ADDR;
                   ...
               - pattern-inside: |
                   $URL = $ADDR;

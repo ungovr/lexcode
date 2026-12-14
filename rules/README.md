@@ -1204,10 +1204,11 @@ The engine sets most of these limits, and the rules' comments point here.
   or `var x = call()`, so a call on `var a = client.GetAudioClient(...)` is found
   at the factory call where a rule reads it there, and missed otherwise.
 - Generation: a reply stored by member access in a Blazor component
-  (`_answer = r.Text`) and an anonymous-object response (`Ok(new { reply })`)
-  are not read, nor are Bedrock `ModelId` as a statement or non-literal, Vertex
-  `PredictAsync` and `PredictLongRunning`, or a Vertex client from
-  `builder.Build()`.
+  (`_answer = r.Text`) and an anonymous-object response (`Ok(new { reply })`,
+  a lone `try` that returns one included) are not read, nor is a reply returned
+  from inside a `checked` or `unchecked` block, nor are Bedrock `ModelId` as a
+  statement or non-literal, Vertex `PredictAsync` and `PredictLongRunning`, or a
+  Vertex client from `builder.Build()`.
 - Generation over plain HTTP (`cs-chat-model-address`, `cs-genai-model-address`
   and the HTTP sources of the two evidence rules, #13205): a hosted model's
   address is read when it is written at the call, held in a local before the
@@ -1228,8 +1229,9 @@ The engine sets most of these limits, and the rules' comments point here.
   `ViewBag.Recipe = "Error: " + r.StatusCode`) counts as generation, now at
   evidence strength since the HTTP sources of #13205. The response's status
   (`StatusCode`, `IsSuccessStatusCode`, `ReasonPhrase`) does not count, and an
-  action whose body is one `try`, `using`, `if` or loop statement is no longer
-  its own value (only a `return` inside it is).
+  action whose body is one `try`, `using`, `if`, `switch`, `lock`, `unsafe`,
+  `fixed` or loop statement is no longer its own value (only a `return` inside
+  it is).
 - Text chat: a history held in memory and sent to a model vendor is not
   `records_text_chat`, because the rules read a store. A receiver named for a
   store, collection, container or table that is given a chat record with a
@@ -2257,7 +2259,11 @@ The engine sets most of these limits, and the rules' comments point here.
   shadows it there with something else (a local, a parameter, an optional
   binding, a loop variable or a closure parameter) is not read as it, while an
   unwrap of the property to its own name (`if let id = id`, `guard let id`,
-  `if let id = self.id`) and `self.id` beside a same-named parameter are.
+  `if let id = self.id`) and `self.id` beside a same-named parameter are. The
+  exception is the shorthand unwrap: `if let id` or `guard let id` of a
+  same-named parameter, local or loop variable is still read as the property (a
+  known false positive of the engine's reading of the shorthand), while the same
+  shadow unwrapped as `if let id = id` is not.
 - **Shipping.** A tvOS-only or visionOS-only app whose delegate file carries no
   platform cue is matched as a mobile app, an SDK's non-open delegate forwarder
   is matched, a delegate that conforms in fourth place or later is missed, and a

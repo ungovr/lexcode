@@ -134,14 +134,14 @@ rules:
               regex: &text-address '^(?:(?:System\.)?[Ss]tring\.Format\(\s*)?(?:\$@?|@\$?)?"https://(?:api\.openai\.com/v1/(?:chat/completions|completions|responses)|api\.anthropic\.com/v1/messages|api\.mistral\.ai/v1/chat/completions|api\.groq\.com/openai/v1/chat/completions|api\.deepseek\.com/(?:v1/)?chat/completions)/?(?:\?(?:[^"{]|\{(?:[^{}"]|"[^"]*")*\}|"\s*\+\s*(?:[^"]|"[^"]*")*?\s*\+\s*\$?@?")*(?:"\s*\+(?:[^"]|"[^"]*")*|\{(?:[^{}"]|"[^"]*")*)?)?(?:"\s*(?:,.*\))?)?$'
       # The address held in a local (declared or assigned before the send in the same block) or
       # in a member of the same class (a field, a const, an expression-bodied property or an
-      # auto-property), and sent by that name.
+      # auto-property), and sent by that name. The var form also reads a typed local, so the holder
+      # that named one changed no fixture or probe and was dropped (#13531 R3). The var form reads
+      # a field only above the action, so the class-wide field holder stays (#13531 review). The
+      # assignment, settable-property and field-below holders are each pinned in *.test.built.cs.
       - patterns:
           - pattern-either: &text-holders
               - pattern-inside: |
                   var $URL = $ADDR;
-                  ...
-              - pattern-inside: |
-                  $TYPE $URL = $ADDR;
                   ...
               - pattern-inside: |
                   $URL = $ADDR;
@@ -307,11 +307,16 @@ rules:
                   - pattern: public $R $ACTION(...) => $X;
                   # The expression-body pattern also binds a block body; only an expression counts.
                   # A block of one compound statement binds as that statement (a whole try, using,
-                  # if or loop), which is no value, so a statement keyword drops too (#13205 A5); a
-                  # return inside it is read by the return branch above.
+                  # if, switch, lock, loop, unsafe or fixed), which is no value, so a statement
+                  # keyword drops too (#13205 A5); a return inside it is read by the return branch
+                  # above. Each keyword is pinned by a lone statement that stores the reply in
+                  # cs-chat-reply-to-response.test.paths.cs (#13531 R2). Two are not listed, since
+                  # deleting them changed nothing on Opengrep 1.33.1: the engine binds `await using`
+                  # as `using`, and reads no taint in a checked or unchecked block at all, a return
+                  # inside one included (the same fixture holds both as no match).
                   - metavariable-regex:
                       metavariable: $X
-                      regex: ^(?![{]|(?:try|if|using|foreach|for|while|do|switch|lock|checked|unchecked|unsafe|fixed)\b|await\s+(?:foreach|using)\b)
+                      regex: ^(?![{]|(?:try|if|using|foreach|for|while|do|switch|lock|unsafe|fixed)\b|await\s+foreach\b)
                   # It binds a one-statement block too ({ Log(x); } as => Log(x)), so the action
                   # must return a value.
                   - metavariable-regex:
