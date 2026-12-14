@@ -1540,6 +1540,46 @@ Known gaps in the Android manifest rules:
   snapshot this rule set pins (1.15); both wait for the snapshot to move
   (#15346).
 
+### Windows package manifest
+
+`appx-` rules read a Windows `Package.appxmanifest`, the manifest an MSIX
+package is built from, as `generic` text, since the engine's `xml` language
+reads no `.appxmanifest` file. Two rules read the capabilities the app declares
+under `<Capabilities>`, from Microsoft's app capability declarations:
+
+- `appx-microphone`: the microphone device capability,
+  `<DeviceCapability Name="microphone"/>`, as `processes_voice`. The webcam
+  capability is the video feed only and is left out.
+- `appx-personal-data`: the location device capability,
+  `<DeviceCapability Name="location"/>`, and the contacts capability,
+  `<uap:Capability Name="contacts"/>`, as `processes_personal_data`. The
+  Pictures library (`picturesLibrary`) and the network capabilities
+  (`internetClient`, `internetClientServer`) are left out.
+
+A capability declaration is a signal, as an Android permission request and a
+usage description are: it shows that the app asks for the device or the data,
+not that it uses it, and the code rules carry the evidence. Each name is
+matched only on the element Microsoft documents for it, with the `Name`
+attribute in either quote and beside any other attribute, and an element inside
+an XML comment declares nothing. `msbuild-desktop-installer` reads the same
+file's `<Identity>` as `distributes_software_product`; these rules read only
+the capabilities.
+
+Known gaps in the Windows package manifest rules:
+
+- The contacts capability is matched under the `uap:` prefix the
+  documentation and Visual Studio write. A manifest that binds the same
+  namespace to another prefix is not read.
+- Other capabilities that reach the person's data have no rule: the
+  appointments store (`appointments`), the person's name and picture
+  (`userAccountInformation`), phone calls and chat (`phoneCall`, `chat`), and
+  the restricted capabilities (`contactsSystem`, `locationHistory` and the
+  rest), as the Android rule leaves out the calendar.
+- A packaged desktop app that runs at full trust (`runFullTrust`, as eShop's
+  MAUI heads do) is advised, not required, to declare the privacy-sensitive
+  capabilities, so it may reach the microphone or location with none declared,
+  and the absence of a capability shows nothing.
+
 ### Declaration files
 
 The record's `declaration_files` section lists the files on LexLint's activity

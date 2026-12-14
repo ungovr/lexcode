@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- lexcode-expect: 0 -->
+<!-- The webcam alone is a video feed, not a voice; a commented-out, misplaced or near-miss microphone requests nothing. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  IgnorableNamespaces="uap">
+
+  <Identity Name="Example.FieldNotes" Publisher="CN=Example" Version="1.0.0.0" />
+
+  <Properties>
+    <DisplayName>Field Notes microphone</DisplayName>
+    <PublisherDisplayName>Example</PublisherDisplayName>
+  </Properties>
+
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <DeviceCapability Name="webcam"/>
+    <!-- <DeviceCapability Name="microphone"/> -->
+    <!--
+    <DeviceCapability Name="microphone"/>
+    -->
+    <Capability Name="microphone" />
+    <DeviceCapability Name="microphoneArray"/>
+  </Capabilities>
+
+  <Applications>
+    <Application Id="App" Executable="FieldNotes.exe" EntryPoint="FieldNotes.App">
+      <uap:VisualElements DisplayName="microphone" Description="Name=&quot;microphone&quot;" />
+    </Application>
+  </Applications>
+</Package>

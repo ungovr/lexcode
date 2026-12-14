@@ -107,6 +107,12 @@ biometric prompt, location, contacts, body sensors and health data). A
 permission the manifest removes with `tools:node="remove"` is not counted, and
 the manifest the build merges in from libraries is not read.
 
+### Windows package manifest
+
+For packaged Windows apps lexcode reads, as text, `Package.appxmanifest`: the
+microphone and location device capabilities and the contacts capability the app
+declares. A capability inside an XML comment is not counted.
+
 ### Declaration files
 
 Some files exist to say what software does: an Android manifest, an Apple
