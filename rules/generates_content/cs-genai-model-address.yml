@@ -76,13 +76,12 @@ rules:
               metavariable: $URL
               regex: &address '^(?:(?:System\.)?[Ss]tring\.Format\(\s*)?(?:\$@?|@\$?)?"https://(?:generativelanguage\.googleapis\.com|(?:[a-z0-9-]+-|\{(?:[^{}"]|"[^"]*")*\}-|"\s*\+\s*(?:[^"]|"[^"]*")*?\s*\+\s*\$?@?"-)?aiplatform\.googleapis\.com)/(?:[^"?{]|\{(?:[^{}"]|"[^"]*")*\}|"\s*\+\s*(?:[^"]|"[^"]*")*?\s*\+\s*\$?@?")*:(?:stream)?[gG]enerateContent(?:\?(?:[^"{]|\{(?:[^{}"]|"[^"]*")*\}|"\s*\+\s*(?:[^"]|"[^"]*")*?\s*\+\s*\$?@?")*(?:"\s*\+(?:[^"]|"[^"]*")*|\{(?:[^{}"]|"[^"]*")*)?)?(?:"\s*(?:,.*\))?)?$'
       # 2. The address held in a local, declared or assigned, and sent after it in the same block.
+      # The var form also reads a typed local; a holder of its own changed no fixture or probe and
+      # was dropped (#13531 R3). The assignment holder is pinned in *.test.built.cs.
       - patterns:
           - pattern-either:
               - pattern-inside: |
                   var $URL = $ADDR;
-                  ...
-              - pattern-inside: |
-                  $TYPE $URL = $ADDR;
                   ...
               - pattern-inside: |
                   $URL = $ADDR;

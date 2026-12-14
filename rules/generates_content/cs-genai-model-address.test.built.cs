@@ -1,4 +1,4 @@
-// lexcode-expect: 13
+// lexcode-expect: 14
 // A Gemini address built by interpolation, concatenation or string.Format, with the model, the
 // key, the region or the project in it, and held in a const, a field, a property or a local
 // (#13205 B1). Members count where they are declared: a const joined from another const, a
@@ -7,7 +7,8 @@
 // Vertex AI with the region and the project interpolated. A local counts where it is sent:
 // interpolated and posted (the shape most Gemini helpers use), joined with the model and the key
 // into a request message, formatted and posted as JSON, and Vertex AI's address with the region
-// and the project handed to a Uri. An address built at the
+// and the project handed to a Uri, and one declared with no value and assigned before the send
+// (#13531 R3: the assignment holder, which deleting fails this fixture). An address built at the
 // call counts there: joined with the model, formatted with the model and the key, and Vertex AI's
 // address joined with the region, the project and the model; and the joined const sent.
 using System.Net.Http;
@@ -47,6 +48,14 @@ public class GeminiBuilt(HttpClient http)
     {
         var url = string.Format("https://generativelanguage.googleapis.com/v1beta/models/{0}:generateContent?key={1}", model, key);
         var r = await http.PostAsJsonAsync(url, body);
+        return await r.Content.ReadAsStringAsync();
+    }
+
+    public async Task<string> Assigned(HttpContent content, string model, string key)
+    {
+        string url;
+        url = $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}";
+        var r = await http.PostAsync(url, content);
         return await r.Content.ReadAsStringAsync();
     }
 
