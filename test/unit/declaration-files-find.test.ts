@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -30,7 +30,8 @@ afterEach(() => {
 function sectionFor(includeTests: boolean, set: RuleSet = rs): ReturnType<typeof findDeclarationFiles> {
   const scope = readAppScope(work);
   const { files } = listFiles(work, { include: scope?.include ?? [], exclude: scope?.exclude ?? [], includeTests });
-  return findDeclarationFiles(work, files, enginePlan(set.rules, files).rules, set);
+  const plan = enginePlan(set.rules, files);
+  return findDeclarationFiles(work, files, plan.rules, set, new Set(plan.targets));
 }
 
 describe('findDeclarationFiles over test/repos/declaration-files', () => {
@@ -47,10 +48,8 @@ describe('findDeclarationFiles over test/repos/declaration-files', () => {
 
   it('lists the test manifest under --include-tests, read by no rule since the launcher rule excludes androidTest', () => {
     const android = sectionFor(true).section.find((k) => k.kind === 'android_manifest');
-    expect(android?.files).toEqual([
-      { path: 'app/src/androidTest/AndroidManifest.xml', read_by: [], note: NOT_READ },
-      { path: 'app/src/main/AndroidManifest.xml', read_by: ['lexcode.mobile.android-manifest-launcher'] },
-    ]);
+    const main = EXPECTED_SECTION.find((k) => k.kind === 'android_manifest')?.files ?? [];
+    expect(android?.files).toEqual([{ path: 'app/src/androidTest/AndroidManifest.xml', read_by: [], note: NOT_READ }, ...main]);
   });
 
   it('carries no hint whose id is not current in the pinned registry', () => {
@@ -72,9 +71,18 @@ describe('findDeclarationFiles over test/repos/declaration-files', () => {
 });
 
 describe('findDeclarationFiles on its own trees', () => {
+  it('names a file\'s readers only when the engine is handed it', () => {
+    const root = tree({ 'app/AndroidManifest.xml': '<manifest/>' });
+    const launcher = rs.rules.filter((r) => r.id === 'lexcode.mobile.android-manifest-launcher');
+    const files = (handed: string[]): unknown =>
+      findDeclarationFiles(root, ['app/AndroidManifest.xml'], launcher, rs, new Set(handed)).section.flatMap((k) => k.files);
+    expect(files(['app/AndroidManifest.xml'])).toEqual([{ path: 'app/AndroidManifest.xml', read_by: ['lexcode.mobile.android-manifest-launcher'] }]);
+    expect(files([])).toEqual([{ path: 'app/AndroidManifest.xml', read_by: [], note: NOT_READ }]);
+  });
+
   it('lists a file that is two kinds under each, and leaves out a file it cannot open', () => {
     const root = tree({ 'manifest.json': '{"manifest_version": 3, "oauth_config": {}}' });
-    const { section } = findDeclarationFiles(root, ['manifest.json', 'gone/manifest.json'], [], rs);
+    const { section } = findDeclarationFiles(root, ['manifest.json', 'gone/manifest.json'], [], rs, new Set());
     expect(section.map((k) => k.kind)).toEqual(['browser_extension_manifest', 'slack_app_manifest']);
     expect(section.map((k) => k.files)).toEqual([
       [{ path: 'manifest.json', read_by: [], note: NOT_READ }],
@@ -84,9 +92,17 @@ describe('findDeclarationFiles on its own trees', () => {
 
   it('sorts files by path and gives an empty list when nothing is found', () => {
     const root = tree({ 'b/PRIVACY.md': 'x', 'a/TERMS.md': 'y', 'src/app.py': 'print(1)' });
-    const { section } = findDeclarationFiles(root, ['src/app.py', 'b/PRIVACY.md', 'a/TERMS.md'], [], rs);
+    const { section } = findDeclarationFiles(root, ['src/app.py', 'b/PRIVACY.md', 'a/TERMS.md'], [], rs, new Set());
     expect(section.map((k) => k.files.map((f) => f.path))).toEqual([['a/TERMS.md', 'b/PRIVACY.md']]);
-    expect(findDeclarationFiles(root, ['src/app.py'], [], rs)).toEqual({ section: [], notices: [] });
+    expect(findDeclarationFiles(root, ['src/app.py'], [], rs, new Set())).toEqual({ section: [], notices: [] });
+  });
+
+  it('docs/what-it-reads.md names every pattern and literal of the list', () => {
+    const doc = readFileSync(join(PACKAGE_RULES, '..', 'docs', 'what-it-reads.md'), 'utf8');
+    for (const k of rs.declarationList?.kinds ?? []) {
+      for (const p of k.patterns) expect(doc, k.kind).toContain(`\`${p}\``);
+      if (k.contains !== undefined) expect(doc, k.kind).toContain(`\`${k.contains}\``);
+    }
   });
 });
 

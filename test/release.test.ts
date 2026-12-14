@@ -31,6 +31,17 @@ function declarationSnapshotCopy(text: string): string {
 }
 const rulesDir = bundledRulesDir();
 
+/** The snapshot's patterns and contains values: names from outside, which docs/what-it-reads.md quotes in its table. */
+const LISTED_NAMES: Set<string> = (() => {
+  const doc = parseDocument(readFileSync(join(rulesDir, DECLARATION_SNAPSHOT), 'utf8')).toJS() as { files: { patterns: string[]; contains?: string }[] };
+  return new Set(doc.files.flatMap((f) => [...f.patterns, ...(f.contains !== undefined ? [f.contains] : [])]));
+})();
+
+/** docs/what-it-reads.md less the code spans that quote a listed pattern or literal exactly; every other word stays checked. */
+function whatItReadsCopy(text: string): string {
+  return text.replace(/`([^`\n]+)`/g, (span, inner: string) => (LISTED_NAMES.has(inner) ? '``' : span));
+}
+
 interface Snapshot {
   version: string;
   activities: { id: string }[];
@@ -555,13 +566,18 @@ describe('release: the rule set is complete and well formed', () => {
     for (const f of files) {
       const text = readFileSync(f, 'utf8');
       if (text.includes(emDash)) hits.push(`${f}: em dash`);
-      const copy = basename(f) === DECLARATION_SNAPSHOT ? declarationSnapshotCopy(text) : text;
+      const copy =
+        basename(f) === DECLARATION_SNAPSHOT
+          ? declarationSnapshotCopy(text)
+          : f === join(root, 'docs', 'what-it-reads.md')
+            ? whatItReadsCopy(text)
+            : text;
       for (const re of BANNED) if (re.test(copy)) hits.push(`${f}: ${re}`);
     }
     expect(hits).toEqual([]);
   });
 
-  it('copy rules exempt only the declaration snapshot\'s patterns and contains', () => {
+  it('copy rules exempt only the declaration snapshot\'s patterns and contains, and docs quoting them exactly', () => {
     const snapshot = (name: string, when: string, pattern: string, contains: string): string =>
       [
         '# header',
@@ -581,5 +597,12 @@ describe('release: the rule set is complete and well formed', () => {
     expect(banned(snapshot('A file', 'a compliance topic', '**/a.md', 'x'))).toBe(true);
     expect(banned(snapshot('A file', 'a key', '**/a.md', 'x').replace('# header', '# compliant'))).toBe(true);
     expect(banned('cases:\n  refused: [COMPLIANCE.md]\n')).toBe(true);
+    // docs/what-it-reads.md may quote a listed pattern or literal exactly, as a code span, and nothing else.
+    const doc = (text: string): boolean => BANNED.some((re) => re.test(whatItReadsCopy(text)));
+    expect(doc('| Data protection record | `**/COMPLIANCE.md` | |')).toBe(false);
+    expect(doc('| Alexa skill manifest | `**/skill.json` | `privacyAndCompliance` |')).toBe(false);
+    expect(doc('A compliance record.')).toBe(true);
+    expect(doc('`compliance`')).toBe(true);
+    expect(doc('`**/COMPLIANCE.md` and `**/COMPLIANCE.txt`')).toBe(true);
   });
 });

@@ -18,9 +18,10 @@ const EMPTY = new Uint8Array(0);
  * for its first CONTAINS_WINDOW bytes, only when its path matches a kind that asks for a `contains` literal;
  * one that cannot be opened then is left out, since the scan's own notice counts a file it cannot open.
  *
- * `rules` are the rules that run, and `read_by` names those that read the file (`readersOf`). `handed`, when
- * given, is the set of files the engine is handed: a file outside it (one skipped for a long line) is read by
- * no rule. A hint is listed once per kind at signal strength, and only when its id is current in the rule
+ * `rules` are the rules that run, and `read_by` names those the file can be handed to (`readersOf`). `handed`
+ * is the set of files the engine is handed (`enginePlan`'s `targets`): a file outside it, such as one skipped
+ * for a line over 100,000 characters, is read by no rule. It is required so that no caller can name readers
+ * for a file the engine never gets. A hint is listed once per kind at signal strength, and only when its id is current in the rule
  * set's registry (D5): a hint is a pointer for a reader, never evidence.
  */
 export function findDeclarationFiles(
@@ -28,7 +29,7 @@ export function findDeclarationFiles(
   files: string[],
   rules: RuleMeta[],
   rs: RuleSet,
-  handed?: ReadonlySet<string>,
+  handed: ReadonlySet<string>,
 ): { section: DeclarationSection[]; notices: string[] } {
   const list = rs.declarationList;
   if (list === undefined) return { section: [], notices: [NO_LIST_NOTICE] };
@@ -52,7 +53,7 @@ export function findDeclarationFiles(
   }
 
   const found = [...new Set([...byKind.values()].flat())];
-  const readers = readersOf(rules, handed === undefined ? found : found.filter((f) => handed.has(f)));
+  const readers = readersOf(rules, found.filter((f) => handed.has(f)));
   const section: DeclarationSection[] = [];
   for (const k of list.kinds) {
     const paths = byKind.get(k.kind);

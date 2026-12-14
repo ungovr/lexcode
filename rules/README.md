@@ -1497,9 +1497,12 @@ Known gaps in the configuration rules:
 The record's `declaration_files` section lists the files on LexLint's activity
 declaration files list (an Android manifest, an `Info.plist`, a privacy
 manifest, a privacy policy and the rest of `declaration-files.snapshot.yml`)
-and, for each, the rules that read it: those whose `paths.include` admits the
-file and whose languages reach it, as the engine is handed them, less a rule
-whose `paths.exclude` names one of its directories. A rule without
+and, for each, the rules the file can be handed to: those with a
+`paths.include` the file can match and a language that reaches it, as the
+engine is handed them, less a rule whose `paths.exclude` names one of its
+directories. That is an upper bound: the include test folds case and reads only
+a pattern's last segment, so a rule can be named for a file the engine then
+skips, never left out for one it reads. A rule without
 `paths.include` reads every file of its languages, not the declaration as a
 declaration, and is not named. A rule written for a declaration file therefore
 names it in `paths.include`, and a fixture repository,

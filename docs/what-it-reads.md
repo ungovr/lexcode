@@ -105,16 +105,57 @@ Some files exist to say what software does: an Android manifest, an Apple
 privacy manifest, a browser extension's `manifest.json`, a privacy policy kept
 in the repository, a model card. LexLint keeps a list of them, and lexcode
 carries a copy, `rules/declaration-files.snapshot.yml`. Every file in scope
-whose path matches one of the list's patterns (the directories exactly, the
-file name in any case) is listed in the record's `declaration_files` section,
-with the rules that read it, or the note that lexcode does not.
+whose path matches one of the list's patterns is listed in the record's
+`declaration_files` section, with the rules the file can be handed to, or the
+note that lexcode does not read it. In a pattern, `**/` stands for any number
+of directories, the root included; directory names match exactly and the file
+name in any case.
 
-A few names are shared with files that declare nothing, so the list gives a
-literal the file must hold: a browser extension's `manifest.json` holds
-`manifest_version`, which a web app's manifest of the same name does not. For
-such a name lexcode reads the first 64 KB (65,536 bytes) of the file, and lists
-it only when the literal is there. No other declaration file is opened for the
-section; the rules read them as they read any file.
+| Kind | Paths matched | Must hold in its first 64 KB |
+|---|---|---|
+| Apple privacy manifest | `**/PrivacyInfo.xcprivacy` |  |
+| iOS and macOS Info.plist | `**/Info.plist`, `**/*-Info.plist` |  |
+| Apple entitlements file | `**/*.entitlements` |  |
+| Android manifest | `**/AndroidManifest.xml` |  |
+| Expo app config (app.json) | `**/app.json` | `"expo"` |
+| App Store privacy answers kept by fastlane | `**/fastlane/app_privacy_details.json` |  |
+| Windows package manifest | `**/Package.appxmanifest` |  |
+| Browser extension manifest | `**/manifest.json` | `manifest_version` |
+| Alexa skill manifest | `**/skill-package/skill.json`, `**/skill.json` | `privacyAndCompliance` |
+| Slack app manifest | `**/manifest.json` | `oauth_config` |
+| Shopify app configuration | `**/shopify.app.toml`, `**/shopify.app.*.toml` |  |
+| Google Apps Script manifest | `**/appsscript.json` |  |
+| App association files | `**/.well-known/assetlinks.json`, `**/.well-known/apple-app-site-association` |  |
+| Privacy policy or terms kept in the repository | `**/PRIVACY.md`, `**/PRIVACY_POLICY.md`, `**/privacy-policy.md`, `**/privacy-policy.mdx`, `**/privacy-policy.html`, `**/TERMS.md`, `**/terms-of-service.md` |  |
+| Data protection records and privacy-regime notes | `**/ROPA*.md`, `**/DPIA*.md`, `**/PIA.md`, `**/data-inventory.md`, `**/data-map.md`, `**/HIPAA.md`, `**/GDPR.md`, `**/CCPA.md`, `**/COMPLIANCE.md` |  |
+| Accessibility conformance report or statement | `**/VPAT*.md`, `**/ACCESSIBILITY.md`, `**/accessibility-statement*` |  |
+| Model card | `**/MODEL_CARD.md`, `**/modelcard.md` |  |
+| Dataset card or datasheet | `**/DATASHEET.md`, `**/dataset_card.md` |  |
+| System prompt | `**/system_prompt*`, `**/system-prompt*`, `**/*.system.md`, `**/prompts/system*`, `**/prompts/**/system*` |  |
+| A2A agent card | `**/.well-known/agent-card.json`, `**/agent-card.json` |  |
+| AI Catalog document | `**/.well-known/ai-catalog.json`, `**/ai-catalog.json` |  |
+| Agent Skill | `**/SKILL.md` |  |
+| CycloneDX bill of materials | `**/bom.json`, `**/bom.xml`, `**/*.cdx.json`, `**/*.cdx.xml` |  |
+| SPDX document | `**/*.spdx.json`, `**/*.spdx`, `**/*.spdx.yaml`, `**/*.spdx.yml` |  |
+| LTI tool configuration (Canvas JSON) | `**/*.json` | `"privacy_level"` |
+| SMART App Launch configuration | `**/.well-known/smart-configuration` |  |
+| OpenAPI description | `**/openapi.json`, `**/openapi.yaml`, `**/swagger.json` |  |
+| ads.txt and app-ads.txt | `**/ads.txt`, `**/app-ads.txt` |  |
+| publiccode.yml | `**/publiccode.yml` |  |
+
+A name in the last column is shared with files that declare nothing (a web
+app's `manifest.json` holds no `manifest_version`), so for a path one of those
+patterns matches, lexcode reads the file's first 64 KB (65,536 bytes) and lists
+it only when the literal is there. Because the LTI tool configuration's pattern
+is `**/*.json`, that means every `.json` file in scope has its first 64 KB read
+for the section. No other file is opened for it; the rules read files as they
+always do.
+
+`read_by` names the rules the file can be handed to: by language, by the
+rule's `paths.include` and by a `paths.exclude` that names a directory. It is
+an upper bound, not a record of a match: the include test folds case and looks
+at the pattern's last segment only, so a rule can be named for a file the
+engine then skips, never left out for one it reads.
 
 The section follows the scope: a test directory's manifest is listed only with
 `--include-tests`, and `app.scope` applies. It does not widen the read either:

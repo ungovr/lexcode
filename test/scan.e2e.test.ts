@@ -499,6 +499,18 @@ describe.skipIf(!engineAvailable)('lexcode scan over test/repos/declaration-file
     expect(rec.activities.find((a) => a.id === 'tracks_devices')?.evidence.map((e) => e.where)).toEqual(['third_party/sdk/PrivacyInfo.xcprivacy:5']);
   });
 
+  it('a manifest skipped for a long line is listed, read by no rule', async () => {
+    const manifest = readFileSync(join(decl, 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8');
+    mkdirSync(join(decl, 'wear', 'src', 'main'), { recursive: true });
+    writeFileSync(join(decl, 'wear', 'src', 'main', 'AndroidManifest.xml'), `${manifest}<!-- ${'x'.repeat(100_001)} -->\n`);
+    const { code, stderr } = await run(PACKAGE_RULES, ['scan', decl]);
+    expect(code).toBe(0);
+    expect(stderr).toMatch(/skipped 1 file with a line over 100,000 characters/);
+    const android = recordAt(join(decl, 'lexcode.json')).declaration_files.find((k) => k.kind === 'android_manifest');
+    const main = EXPECTED_SECTION.find((k) => k.kind === 'android_manifest')?.files ?? [];
+    expect(android?.files).toEqual([...main, { path: 'wear/src/main/AndroidManifest.xml', read_by: [], note: 'declaration file present, not read by LexCode' }]);
+  });
+
   it('a hint is never a row: activities, signals and check verdicts are the same with the list and without it', async () => {
     const withList = await run(PACKAGE_RULES, ['check', decl, '--json', '--out', join(work, 'with.json')]);
     const without = await run(bare, ['check', decl, '--json', '--out', join(work, 'without.json')]);
