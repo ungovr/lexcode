@@ -1760,6 +1760,45 @@ Known gaps in the Slack rules:
 - `chat:write` with a bot user is a hint for `automated_outreach`, which the
   record names; it is not read.
 
+### Shopify app configuration
+
+`shopify-` rules read a Shopify app's configuration, `shopify.app.toml` or a
+named configuration (`shopify.app.<name>.toml`), as `generic` text, since the
+engine has no TOML parser. Shopify's app configuration reference gives the key:
+the `[access_scopes]` table holds `scopes`, a string with a comma-separated
+list of the access scopes the app requests during authorization.
+
+- `shopify-customer-scopes`: `read_customers`, `write_customers`,
+  `read_orders` or `write_orders`, as `processes_personal_data`. Shopify's
+  access scopes reference gives the customer scopes the `Customer` object and
+  the order scopes orders, abandoned checkouts and transactions, with
+  `write_orders` granting read access as well, and its protected customer data
+  page names customers and orders as protected customer data. `read_products`
+  is left out.
+
+A scope is a signal, as an Android permission request is: the app asks for the
+access, and the request is not the use of it. A scope is read only inside the
+`scopes` string of the `[access_scopes]` table, from its header to the next
+table header, with the key at the start of its line in a basic or a literal
+string. A near-miss name (`read_customer_events`,
+`unauthenticated_read_customers`, `read_all_orders`, `read_draft_orders`), a
+scope in `optional_scopes`, in a `scopes` key outside the table or after the
+string's closing quote, and a line commented out with `#` are not read.
+
+Known gaps in the Shopify rules:
+
+- The table written as a dotted key (`access_scopes.scopes = "..."`) or an
+  inline table, a header with spaces inside its brackets, and a multi-line
+  string are not read.
+- `optional_scopes`, the scopes an app may request after installation, are not
+  read, and neither are the `unauthenticated_` scopes.
+- With `use_legacy_install_flow = true` Shopify does not use the `scopes`
+  field, and the app asks for its scopes in the OAuth request; the rule still
+  reads the field.
+- The mandatory privacy webhooks (`customers/data_request` and the rest,
+  under `[[webhooks.subscriptions]]`) are a hint the record names; no rule
+  reads them.
+
 ### Declaration files
 
 The record's `declaration_files` section lists the files on LexLint's activity

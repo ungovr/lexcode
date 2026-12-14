@@ -1,0 +1,7 @@
+# lexcode-expect: 1
+# A literal string in single quotes, an indented key, and a comment after the table header.
+name = "Order notes"
+
+[access_scopes] # asked for on install
+  scopes='read_customers'
+  optional_scopes = [ "write_products" ]

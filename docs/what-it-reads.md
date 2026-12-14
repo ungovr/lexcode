@@ -149,6 +149,14 @@ For Slack apps lexcode reads the scopes a JSON `manifest.json` requests under
 workspace), and the `history` scopes of channels, private channels, direct
 messages and group direct messages.
 
+### Shopify app configuration
+
+For Shopify apps lexcode reads, as text, `shopify.app.toml` and each named
+`shopify.app.<name>.toml`: the customer and order access scopes
+(`read_customers`, `write_customers`, `read_orders`, `write_orders`) the
+`scopes` string of the `[access_scopes]` table requests. A scope in
+`optional_scopes`, or on a line commented out with `#`, is not counted.
+
 ### Declaration files
 
 Some files exist to say what software does: an Android manifest, an Apple
