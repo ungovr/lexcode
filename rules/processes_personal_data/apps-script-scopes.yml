@@ -1,0 +1,50 @@
+rules:
+  - id: lexcode.personal.apps-script-scopes
+    languages: [json]
+    severity: INFO
+    message: Requests the $S OAuth scope in a Google Apps Script manifest, the grant to read the person's contacts or Gmail, which may be processing personal data (processes_personal_data).
+    # Source: Google's Apps Script manifest structure (https://developers.google.com/apps-script/manifest,
+    # reached from the list's source page, https://developers.google.com/apps-script/concepts/manifests):
+    # the project's manifest is appsscript.json, and "oauthScopes" is an array of strings, "the definition
+    # of authorization scopes used by the script project". The scope names and their descriptions are
+    # Google's OAuth 2.0 scopes list (https://developers.google.com/identity/protocols/oauth2/scopes).
+    # Contacts: https://www.google.com/m8/feeds and .../auth/contacts ("See, edit, download, and
+    # permanently delete your contacts"), contacts.readonly ("See and download your contacts") and
+    # contacts.other.readonly ("See and download contact info automatically saved in your Other
+    # contacts"). Gmail read: https://mail.google.com/ ("Read, compose, send, and permanently delete all
+    # your email from Gmail"), gmail.readonly ("View your email messages and settings"), gmail.modify
+    # ("Read, compose, and send emails"), gmail.metadata ("View your email message metadata such as labels
+    # and headers, but not the email body"), and the add-on scopes gmail.addons.current.message.readonly,
+    # .metadata and .action ("View your email messages" or their metadata, when the add-on is running or
+    # when you interact with it).
+    # Signal strength, as an Android permission request is: the script asks for the access, and the
+    # request is not the use of it.
+    # Read only as an entry of an "oauthScopes" array, matched whole. Drive alone, script.external_request,
+    # the Gmail scopes that send, compose, insert or label without reading (gmail.send, gmail.compose,
+    # gmail.labels, gmail.addons.current.action.compose) are left out, as are a near-miss name and a scope
+    # URL under another key (urlFetchWhitelist, an add-on's openLinkUrlPrefixes).
+    patterns:
+      - pattern: |
+          {..., "oauthScopes": [..., $S, ...], ...}
+      - focus-metavariable: $S
+      - metavariable-regex:
+          metavariable: $S
+          regex: ^"https://(www\.google\.com/m8/feeds|mail\.google\.com/|www\.googleapis\.com/auth/(contacts|contacts\.readonly|contacts\.other\.readonly|gmail\.readonly|gmail\.modify|gmail\.metadata|gmail\.addons\.current\.message\.(readonly|metadata|action)))"$
+    paths:
+      include:
+        - "appsscript.json"
+        - "apps-script-scopes.*"
+      exclude:
+        - "**/example/**"
+        - "**/examples/**"
+        - "**/sample/**"
+        - "**/samples/**"
+        - "**/demo/**"
+        - "**/demos/**"
+    metadata:
+      activity: processes_personal_data
+      mentioned: performs
+      strength: signal
+      definition: https://lexlint.io/activities/processes-personal-data
+      provenance: ungovr-original
+      license: MIT

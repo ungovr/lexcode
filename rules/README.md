@@ -1799,6 +1799,41 @@ Known gaps in the Shopify rules:
   under `[[webhooks.subscriptions]]`) are a hint the record names; no rule
   reads them.
 
+### Google Apps Script manifest
+
+`apps-script-` rules read a Google Apps Script project's manifest,
+`appsscript.json`. Google's manifest structure reference gives the key:
+`"oauthScopes"` is an array of strings, the authorization scopes the script
+project uses. A scope is read only as an entry of an `"oauthScopes"` array, and
+matched whole.
+
+- `apps-script-scopes`: the contacts scopes (`https://www.google.com/m8/feeds`,
+  and `contacts`, `contacts.readonly` and `contacts.other.readonly` under
+  `https://www.googleapis.com/auth/`) and the Gmail scopes that read mail
+  (`https://mail.google.com/`, `gmail.readonly`, `gmail.modify`,
+  `gmail.metadata`, and the add-on scopes `gmail.addons.current.message.readonly`,
+  `.metadata` and `.action`), as `processes_personal_data`, from Google's OAuth
+  2.0 scopes list. Drive alone, `script.external_request`, and the Gmail scopes
+  that send, compose or label without reading (`gmail.send`, `gmail.compose`,
+  `gmail.labels`, `gmail.addons.current.action.compose`) are left out.
+
+A scope is a signal, as an Android permission request is: the script asks for
+the access, and the request is not the use of it. A near-miss name and a scope
+URL under another key (`urlFetchWhitelist`, an add-on's `openLinkUrlPrefixes`)
+are not read.
+
+Known gaps in the Apps Script rules:
+
+- For a project that names no `"oauthScopes"`, Apps Script "automatically
+  determines required scopes by scanning the code for function calls"
+  (Google's Apps Script scopes page); those scopes are not read.
+- The People API scopes for the person's own profile (`user.addresses.read`,
+  `user.emails.read`, `userinfo.email` and the rest), the Workspace directory
+  (`directory.readonly`), and the Drive, Calendar and Sheets scopes are not
+  read.
+- A Gmail send scope is a hint for `sends_commercial_email`, which the record
+  names; it is not read.
+
 ### Declaration files
 
 The record's `declaration_files` section lists the files on LexLint's activity

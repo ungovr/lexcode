@@ -157,6 +157,13 @@ For Shopify apps lexcode reads, as text, `shopify.app.toml` and each named
 `scopes` string of the `[access_scopes]` table requests. A scope in
 `optional_scopes`, or on a line commented out with `#`, is not counted.
 
+### Google Apps Script manifest
+
+For Apps Script projects lexcode reads `appsscript.json`: the contacts scopes
+and the Gmail scopes that read mail, among the `"oauthScopes"` the project
+asks for. Drive alone, and the Gmail scopes that only send or compose, are not
+counted.
+
 ### Declaration files
 
 Some files exist to say what software does: an Android manifest, an Apple
