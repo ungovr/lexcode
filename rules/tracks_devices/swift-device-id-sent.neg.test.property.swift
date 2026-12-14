@@ -4,7 +4,8 @@ import UIKit
 // The identifier kept in a stored property and only saved on the device, a property set from another
 // value, and every name that shadows the property in a member and holds something else: a local
 // (`let` and `var`), a parameter with and without an argument label, an init's parameter, `if let`,
-// `guard let`, a `for` variable and a closure parameter alone or second of two.
+// `guard let`, a `for` variable and a closure parameter alone or second of two; and a same-named
+// parameter, local or loop variable unwrapped to its own name with `= name` (#13531).
 final class Keeper {
     let deviceID = UIDevice.current.identifierForVendor?.uuidString ?? ""
     let token = "abc"
@@ -82,4 +83,45 @@ final class LockClient {
         print(request)
     }
 
+}
+
+// The same-named parameter, local and loop variable unwrapped to their own name with `= deviceID`:
+// each is the shadow, not the property. Written in the shorthand (`if let deviceID`) they are still
+// read as the property, a known false positive pinned in swift-device-id-sent.test.knowngap.swift.
+final class LockUnwraps {
+    let deviceID = UIDevice.current.identifierForVendor?.uuidString
+
+    func guardParameter(deviceID: String?) -> URLRequest? {
+        var request = URLRequest(url: URL(string: "https://locks.example.com/v1/unlock")!)
+        guard let deviceID = deviceID else { return nil }
+        request.setValue(deviceID, forHTTPHeaderField: "X-Lock")
+        return request
+    }
+
+    func ifParameter(deviceID: String?) -> URLRequest {
+        var request = URLRequest(url: URL(string: "https://locks.example.com/v1/unlock")!)
+        if let deviceID = deviceID {
+            request.setValue(deviceID, forHTTPHeaderField: "X-Lock")
+        }
+        return request
+    }
+
+    func ifLocal(lock: String?) -> URLRequest {
+        var request = URLRequest(url: URL(string: "https://locks.example.com/v1/unlock")!)
+        let deviceID = lock
+        if let deviceID = deviceID {
+            request.setValue(deviceID, forHTTPHeaderField: "X-Lock")
+        }
+        return request
+    }
+
+    func ifLoopVariable(lock: String?) -> URLRequest {
+        var request = URLRequest(url: URL(string: "https://locks.example.com/v1/unlock")!)
+        for deviceID in [lock] {
+            if let deviceID = deviceID {
+                request.setValue(deviceID, forHTTPHeaderField: "X-Lock")
+            }
+        }
+        return request
+    }
 }

@@ -2259,7 +2259,11 @@ The engine sets most of these limits, and the rules' comments point here.
   shadows it there with something else (a local, a parameter, an optional
   binding, a loop variable or a closure parameter) is not read as it, while an
   unwrap of the property to its own name (`if let id = id`, `guard let id`,
-  `if let id = self.id`) and `self.id` beside a same-named parameter are.
+  `if let id = self.id`) and `self.id` beside a same-named parameter are. The
+  exception is the shorthand unwrap: `if let id` or `guard let id` of a
+  same-named parameter, local or loop variable is still read as the property (a
+  known false positive of the engine's reading of the shorthand), while the same
+  shadow unwrapped as `if let id = id` is not.
 - **Shipping.** A tvOS-only or visionOS-only app whose delegate file carries no
   platform cue is matched as a mobile app, an SDK's non-open delegate forwarder
   is matched, a delegate that conforms in fourth place or later is missed, and a
