@@ -179,6 +179,13 @@ For SPDX 3.0 documents lexcode reads `*.spdx.json`: an AI package's
 `dataset_hasSensitivePersonalInformation` set to `"yes"`. `no` and
 `noAssertion` are not counted, and the tag-value and YAML forms are not read.
 
+### CycloneDX bill of materials
+
+For CycloneDX bills of materials lexcode reads `bom.json` and `*.cdx.json`: a
+`machine-learning-model` component whose model card lists datasets in
+`modelCard.modelParameters.datasets`. A model component without datasets is
+not counted, and the XML form is not read.
+
 ### Declaration files
 
 Some files exist to say what software does: an Android manifest, an Apple

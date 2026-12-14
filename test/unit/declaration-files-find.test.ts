@@ -160,6 +160,7 @@ describe('findDeclarationFiles on its own trees', () => {
       'lexcode.personal.xcprivacy-linked-data',
       'lexcode.tracking.xcprivacy-tracking',
       'lexcode.tracking.xcprivacy-tracking-domains',
+      'lexcode.train.cyclonedx-model-datasets',
     ]);
   });
 

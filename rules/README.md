@@ -1924,6 +1924,41 @@ Known gaps in the SPDX rules:
   `high_risk_decisions`) are named by the record's `declaration_files`
   section; no rule reads them.
 
+### CycloneDX bill of materials
+
+`cyclonedx-` rules read a CycloneDX bill of materials in its JSON form,
+`bom.json` or a `*.cdx.json` file (the CycloneDX 1.7 JSON reference and
+schema). A component of type `machine-learning-model` is "A model based on
+training data that can make predictions or decisions without being explicitly
+programmed to do so", and its `modelCard` "SHOULD be specified for any
+component of type `machine-learning-model` and must not be specified for other
+component types". The model card's `modelParameters.datasets` is "The datasets
+used to train and evaluate the model": each entry an inline data component or
+an object whose `ref` names a data component's `bom-ref`.
+
+- `cyclonedx-model-datasets`: a `machine-learning-model` component whose
+  `modelCard.modelParameters.datasets` holds at least one entry, of either
+  form, as `trains_models`, once per component, in either key order and at any
+  depth (a nested component, `metadata.component`). A model component with no
+  model card, or a model card with no datasets or an empty array, is left out.
+
+The entry is a signal: a bill of materials lists the components a product
+holds, and a model in it may be another party's, trained elsewhere, while the
+datasets also cover evaluation. It shows that a model was built on data, not
+that this product trains one. `"datasets"` directly under `modelCard`, or under
+a `modelParameters` outside a model card, another component type carrying a
+model card, and a string that quotes the key are not read.
+
+Known gaps in the CycloneDX rules:
+
+- The XML form (`bom.xml`, `*.cdx.xml`) is not read.
+- A model card kept outside the bill of materials (an external reference of
+  type `model-card`) is not read, nor is a `data` component on its own.
+- A service data flow classified as personal (a hint for
+  `processes_personal_data`) and a model card whose task is generation (a hint
+  for `generates_content`) are named by the record's `declaration_files`
+  section; no rule reads them.
+
 ### Declaration files
 
 The record's `declaration_files` section lists the files on LexLint's activity

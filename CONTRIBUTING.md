@@ -155,6 +155,7 @@ C# and the MSBuild files carry a prefix as well:
 | Google Apps Script manifest | `apps-script-<what>` | `apps-script-<what>.yml`, fixtures `apps-script-<what>.test.json` and `.neg.test.json`, each with its `.expect` file; `languages: [json]`, and `paths.include` lists `appsscript.json` and `apps-script-<what>.*` so the fixture is scanned |
 | SMART App Launch configuration | `smart-<what>` | `smart-<what>.yml`, fixtures `smart-<what>.test.smart-configuration` and `.neg.test.smart-configuration`, each with its `.expect` file, since the file has no extension and its JSON holds no comment; `languages: [generic]`, since no language the engine parses reaches a file with no extension, and `paths.include` lists `**/.well-known/smart-configuration` and `smart-<what>.*` so the fixture is scanned |
 | SPDX document | `spdx-<what>` | `spdx-<what>.yml`, fixtures `spdx-<what>.test.json` and `.neg.test.json`, each with its `.expect` file; `languages: [json]`, and `paths.include` lists `*.spdx.json` and `spdx-<what>.*` so the fixture is scanned |
+| CycloneDX bill of materials | `cyclonedx-<what>` | `cyclonedx-<what>.yml`, fixtures `cyclonedx-<what>.test.json` and `.neg.test.json`, each with its `.expect` file; `languages: [json]`, `paths.include` lists `bom.json`, `*.cdx.json` and `cyclonedx-<what>.*`, and `metadata.declaration_kinds` is `[cyclonedx_bom]`, since `*.cdx.json` is an extension include |
 
 A C# rule is `lexcode.<activity-short>.cs-<what>` and an MSBuild rule is
 `lexcode.<activity-short>.msbuild-<what>`. A C# rule names a library API or a
