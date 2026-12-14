@@ -33,14 +33,13 @@ function inside(child: string, parent: string): boolean {
 }
 
 /**
- * Read a declaration or configuration file as UTF-8, and nothing else. A symbolic link is refused (it
+ * Open a declaration or configuration file for reading, and nothing else. A symbolic link is refused (it
  * may lead outside the repository, or to a device that never ends), as is anything that is not a
- * regular file (a FIFO would hang the read), and a file over the size limit. The file is opened without
- * following a link and without blocking, and the type and size are checked again on the open handle, so
- * swapping the path between the check and the read gains nothing.
+ * regular file (a FIFO would hang the read), and a file over `max` bytes. The file is opened without
+ * following a link and without blocking, and the type is checked again on the open handle, so swapping
+ * the path between the check and the read gains nothing.
  */
-export function readRegularFile(path: string, o: ReadRegularOptions = {}): string {
-  const max = o.maxBytes ?? MAX_CONFIG_BYTES;
+function openRegular(path: string, o: ReadRegularOptions, max: number | undefined): number {
   let st;
   try {
     st = lstatSync(path);
@@ -53,7 +52,7 @@ export function readRegularFile(path: string, o: ReadRegularOptions = {}): strin
   if (!st.isFile()) {
     throw new ToolError(`${path} is not a regular file (a directory, FIFO, device or socket); lexcode will not read it.`);
   }
-  if (st.size > max) {
+  if (max !== undefined && st.size > max) {
     throw new ToolError(`${path} is ${st.size.toLocaleString('en-US')} bytes, over the ${max.toLocaleString('en-US')} byte limit for a declaration or configuration file.`);
   }
   if (o.insideRoot !== undefined) {
@@ -77,8 +76,20 @@ export function readRegularFile(path: string, o: ReadRegularOptions = {}): strin
     throw new ToolError(`cannot read ${path}: ${codeOf(e)}`);
   }
   try {
-    const open = fstatSync(fd);
-    if (!open.isFile()) throw new ToolError(`${path} is not a regular file; lexcode will not read it.`);
+    if (!fstatSync(fd).isFile()) throw new ToolError(`${path} is not a regular file; lexcode will not read it.`);
+  } catch (e) {
+    closeSync(fd);
+    if (e instanceof ToolError) throw e;
+    throw new ToolError(`cannot read ${path}: ${codeOf(e)}`);
+  }
+  return fd;
+}
+
+/** Read a declaration or configuration file as UTF-8, opened as `openRegular` opens it, refusing one over the size limit. */
+export function readRegularFile(path: string, o: ReadRegularOptions = {}): string {
+  const max = o.maxBytes ?? MAX_CONFIG_BYTES;
+  const fd = openRegular(path, o, max);
+  try {
     const chunks: Buffer[] = [];
     let total = 0;
     const buf = Buffer.allocUnsafe(1024 * 1024);
@@ -94,6 +105,25 @@ export function readRegularFile(path: string, o: ReadRegularOptions = {}): strin
     return Buffer.concat(chunks, total).toString('utf8');
   } catch (e) {
     if (e instanceof ToolError) throw e;
+    throw new ToolError(`cannot read ${path}: ${codeOf(e)}`);
+  } finally {
+    closeSync(fd);
+  }
+}
+
+/** The first `bytes` bytes of a file, opened as `openRegular` opens it; a file of any size may be read this way. */
+export function readRegularHead(path: string, bytes: number, o: ReadRegularOptions = {}): Uint8Array {
+  const fd = openRegular(path, o, undefined);
+  try {
+    const buf = Buffer.alloc(bytes);
+    let total = 0;
+    while (total < bytes) {
+      const n = readSync(fd, buf, total, bytes - total, null);
+      if (n === 0) break;
+      total += n;
+    }
+    return buf.subarray(0, total);
+  } catch (e) {
     throw new ToolError(`cannot read ${path}: ${codeOf(e)}`);
   } finally {
     closeSync(fd);

@@ -111,6 +111,8 @@ function toRuleMeta(file: string, body: Obj): RuleMeta {
   // A list holding anything but strings is left out, and the rule is then taken to read every file of its languages.
   const include = isObj(body['paths']) ? body['paths']['include'] : undefined;
   if (Array.isArray(include) && include.length > 0 && include.every((p) => typeof p === 'string')) rule.include = include as string[];
+  const exclude = isObj(body['paths']) ? body['paths']['exclude'] : undefined;
+  if (Array.isArray(exclude) && exclude.length > 0 && exclude.every((p) => typeof p === 'string')) rule.exclude = exclude as string[];
   return rule;
 }
 

@@ -99,6 +99,30 @@ may do: `Info.plist` (and Xcode's `<Target>-Info.plist`),
 `PrivacyInfo.xcprivacy`, `*.entitlements` and `project.pbxproj`. A binary
 plist is not read.
 
+### Declaration files
+
+Some files exist to say what software does: an Android manifest, an Apple
+privacy manifest, a browser extension's `manifest.json`, a privacy policy kept
+in the repository, a model card. LexLint keeps a list of them, and lexcode
+carries a copy, `rules/declaration-files.snapshot.yml`. Every file in scope
+whose path matches one of the list's patterns (the directories exactly, the
+file name in any case) is listed in the record's `declaration_files` section,
+with the rules that read it, or the note that lexcode does not.
+
+A few names are shared with files that declare nothing, so the list gives a
+literal the file must hold: a browser extension's `manifest.json` holds
+`manifest_version`, which a web app's manifest of the same name does not. For
+such a name lexcode reads the first 64 KB (65,536 bytes) of the file, and lists
+it only when the literal is there. No other declaration file is opened for the
+section; the rules read them as they read any file.
+
+The section follows the scope: a test directory's manifest is listed only with
+`--include-tests`, and `app.scope` applies. It does not widen the read either:
+`node_modules/`, `vendor/`, `Pods/` and `Carthage/` stay unread. A file under a
+dependency directory lexcode does read, such as `third_party/<name>/` or a
+tracked `.gradle/`, is listed with that dependency named, since a dependency's
+declaration still speaks for the app.
+
 ## Package manifests
 
 | Ecosystem | Files |

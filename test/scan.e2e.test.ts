@@ -1,14 +1,15 @@
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { main } from '../src/main.js';
 import { cacheDir } from '../src/engine/cache.js';
 import { pinnedEnginePath } from '../src/engine/fetch.js';
 import { ENGINE_PIN } from '../src/engine/pin.js';
 import { platformKey } from '../src/engine/platform.js';
 import type { EvidenceRecord } from '../src/types.js';
+import { DECLARATION_FIXTURE, EXPECTED_SECTION, PACKAGE_RULES } from './helpers/declaration-files.js';
 
 function cachedEngine(): string | undefined {
   try {
@@ -459,5 +460,57 @@ describe('lexcode scan failures', () => {
   it('exits 2 with the usage for an unknown flag', async () => {
     expect(await main(['scan', repo, '--bogus'], io())).toBe(2);
     expect(err.join('')).toContain('lexcode scan');
+  });
+});
+
+describe.skipIf(!engineAvailable)('lexcode scan over test/repos/declaration-files with the bundled rules', () => {
+  let decl: string;
+  let bare: string;
+  beforeAll(() => {
+    // The bundled rule home, and a copy of it without the declaration files snapshot (a vendored rule set that predates it).
+    bare = mkdtempSync(join(tmpdir(), 'lexcode-bare-rules-'));
+    cpSync(PACKAGE_RULES, bare, { recursive: true, filter: (src) => basename(src) !== 'declaration-files.snapshot.yml' });
+  });
+  afterAll(() => rmSync(bare, { recursive: true, force: true }));
+  beforeEach(() => {
+    decl = join(work, 'declaration-files');
+    cpSync(DECLARATION_FIXTURE, decl, { recursive: true });
+  });
+
+  const run = async (home: string, argv: string[]): Promise<{ code: number; stdout: string; stderr: string }> => {
+    vi.stubEnv('LEXCODE_RULES_HOME', home);
+    out = [];
+    err = [];
+    const code = await main(argv, io());
+    return { code, stdout: out.join(''), stderr: err.join('') };
+  };
+  const recordAt = (file: string): EvidenceRecord => JSON.parse(readFileSync(file, 'utf8')) as EvidenceRecord;
+
+  it('lists the declaration files after signals, and says how many and how many LexCode did not read', async () => {
+    const { code, stderr } = await run(PACKAGE_RULES, ['scan', decl]);
+    expect(code).toBe(0);
+    const rec = recordAt(join(decl, 'lexcode.json'));
+    expect(rec.declaration_files).toEqual(EXPECTED_SECTION);
+    const keys = Object.keys(rec);
+    expect(keys.indexOf('declaration_files')).toBe(keys.indexOf('signals') + 1);
+    const summary = stderr.split('\n')[0] as string;
+    expect(summary.endsWith('; 4 declaration files, 2 not read by LexCode')).toBe(true);
+    // A labelled dependency's declaration is still read, and its match counts as it does today.
+    expect(rec.activities.find((a) => a.id === 'tracks_devices')?.evidence.map((e) => e.where)).toEqual(['third_party/sdk/PrivacyInfo.xcprivacy:5']);
+  });
+
+  it('a hint is never a row: activities, signals and check verdicts are the same with the list and without it', async () => {
+    const withList = await run(PACKAGE_RULES, ['check', decl, '--json', '--out', join(work, 'with.json')]);
+    const without = await run(bare, ['check', decl, '--json', '--out', join(work, 'without.json')]);
+    expect(withList.code).toBe(without.code);
+    const a = recordAt(join(work, 'with.json'));
+    const b = recordAt(join(work, 'without.json'));
+    expect(a.declaration_files.length).toBeGreaterThan(0);
+    expect(b.declaration_files).toEqual([]);
+    expect(b.notices).toContain('this rule set holds no declaration files list, so no declaration file was looked for');
+    expect(JSON.stringify(b.activities)).toBe(JSON.stringify(a.activities));
+    expect(JSON.stringify(b.signals)).toBe(JSON.stringify(a.signals));
+    const rows = (s: string): unknown => (JSON.parse(s) as { rows: unknown }).rows;
+    expect(rows(without.stdout)).toEqual(rows(withList.stdout));
   });
 });

@@ -101,6 +101,7 @@ activities:
         where: package.json:31
         component: pkg:npm/%40segment/analytics-next@1.77.0
 signals: []
+declaration_files: [...]
 searched_not_found:
   - id: trains_models
     rules: 7
@@ -112,6 +113,7 @@ components: [...]
 | `performs` | A rule matched the project's own code doing it |
 | `enables` | Only a dependency makes it possible. A dependency is a question, not an answer: a package can be installed and never called |
 | `signals` | Weak hints shown as "worth a look". They never affect a result |
+| `declaration_files` | Files on LexLint's activity declaration files list found in scope, each with the rules that read it; a hint is a pointer for a reader, never a finding |
 | `searched_not_found` | Activities LexCode has rules for and found nothing, with how many rules it tried. That is a finding, not an absence of one. A rule is tried only when the scope holds a file it reads |
 
 `--sarif out.sarif` also writes SARIF 2.1.0 for GitHub code scanning or any
@@ -202,7 +204,7 @@ entries (see [CONTRIBUTING.md](https://github.com/ungovr/lexcode/blob/main/CONTR
 | `LEXCODE_CACHE_DIR` | Moves the cache. LexCode refuses an engine directory that another user owns or that group or everyone can write to, since it runs a program from there |
 | `LEXCODE_ENGINE_DEADLINE` | Seconds a whole engine run may take (900, 15 minutes, by default). Past it the engine is stopped and the scan fails with exit 2 |
 | `LEXCODE_ENGINE_LANES` | How many engine processes a large scan runs at once. By default one per 4 MB of files read, at most 8, and no more than the cores and one per 3 GB of memory allow; each holds its own copy of the rules. `1` runs one process, for a machine short of memory |
-| `LEXCODE_RULES_HOME` | Replaces the bundled `rules/` directory (it needs `ruleset.yml`, `classes.yml`, `registry.snapshot.json` and `components/`), for a vendored rule set or a test |
+| `LEXCODE_RULES_HOME` | Replaces the bundled `rules/` directory (it needs `ruleset.yml`, `classes.yml`, `registry.snapshot.json` and `components/`), for a vendored rule set or a test. A rule home's `declaration-files.snapshot.yml` is optional; without it no declaration file is looked for, and the record says so in a notice |
 | `NODE_USE_ENV_PROXY=1` | Lets the engine download go through a proxy (Node 22.21 or later). Or fetch the engine on another machine |
 
 ## License

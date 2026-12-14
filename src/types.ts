@@ -57,6 +57,8 @@ export interface EvidenceRecord {
   scope: ScopeInfo;
   activities: ActivityRow[];
   signals: SignalRow[];
+  /** The files on LexLint's activity declaration files list found in scope (#15301). Never evidence. */
+  declaration_files: DeclarationSection[];
   searched_not_found: NotFoundRow[];
   components: ComponentRow[];
   ignored: IgnoredEvidence[];
@@ -79,6 +81,8 @@ export interface RuleMeta {
   wholeFilePrefilter?: true;
   /** The rule's `paths.include` patterns, when it has a non-empty list of them. */
   include?: string[];
+  /** The rule's `paths.exclude` patterns, when it has a non-empty list of them. */
+  exclude?: string[];
 }
 
 export interface RegistryEntry {
@@ -112,6 +116,18 @@ export interface DeclarationKind {
   read: 'keys' | 'prose' | 'both';
   /** The activities the file suggests, in list order. A hint is never evidence. */
   hints: { id: string; when: string }[];
+}
+
+/**
+ * One kind of declaration file as the record lists it: the kind's hints once, each at signal strength (a
+ * pointer for a reader, never a finding), and the files of that kind in scope with the rules that read each.
+ */
+export interface DeclarationSection {
+  kind: string;
+  name: string;
+  read: 'keys' | 'prose' | 'both';
+  hints: { id: string; when: string; strength: 'signal' }[];
+  files: { path: string; read_by: string[]; dependency?: string; note?: string }[];
 }
 
 /** rules/declaration-files.snapshot.yml, checked against its digest. */

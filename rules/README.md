@@ -1492,6 +1492,25 @@ Known gaps in the configuration rules:
   strings can match as the app's. Of the Apple dependency folders, only `Pods/`
   and `Carthage/` are skipped.
 
+### Declaration files
+
+The record's `declaration_files` section lists the files on LexLint's activity
+declaration files list (an Android manifest, an `Info.plist`, a privacy
+manifest, a privacy policy and the rest of `declaration-files.snapshot.yml`)
+and, for each, the rules that read it: those whose `paths.include` admits the
+file and whose languages reach it, as the engine is handed them, less a rule
+whose `paths.exclude` names one of its directories. A rule without
+`paths.include` reads every file of its languages, not the declaration as a
+declaration, and is not named. A rule written for a declaration file therefore
+names it in `paths.include`, and a fixture repository,
+`test/repos/declaration-files/`, pins which rules read which file: a rule that
+comes to read one changes that file's expected `read_by` in
+`test/helpers/declaration-files.ts`, in the same commit.
+
+Each kind's hints (the activities the file suggests) are listed once, at signal
+strength, and never become an `activities` or `signals` row or a `check`
+result. A hint whose id is not current in the registry snapshot is left out.
+
 ### The Swift and Rust gates
 
 The release test requires every evidence-class activity to have a rule whose

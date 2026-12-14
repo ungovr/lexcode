@@ -5,6 +5,7 @@ import { COPIED_WHOLE_EXTENSIONS } from '../scope/extract.js';
 import type {
   ActivityRow,
   ComponentRow,
+  DeclarationSection,
   EngineMatch,
   Evidence,
   EvidenceRecord,
@@ -37,6 +38,8 @@ export interface BuildInput {
   unreadFiles?: UnreadFile[];
   /** Notices the scan collected before the record was built; they come first. */
   notices?: string[];
+  /** The declaration files section (`findDeclarationFiles`); empty when absent. */
+  declarationFiles?: DeclarationSection[];
 }
 
 // ---- which files a rule's languages read ---------------------------------------------------
@@ -339,6 +342,52 @@ export function enginePlan(rules: RuleMeta[], files: string[]): EnginePlan {
     else for (const i of reads) take[i] = 1;
   }
   return { rules: sent, targets: takeAll ? [...files] : files.filter((_, i) => take[i] === 1) };
+}
+
+// The directory run a `paths.exclude` pattern names when it is `**/<dir>/**` or `**/<dir>/<dir>/**`, the form
+// every bundled rule's exclude takes; undefined for any other pattern, which `readersOf` does not apply.
+// (Line comments: the pattern would end a block comment.)
+function excludedRun(pattern: string): string[] | undefined {
+  const segs = pattern.split('/');
+  if (segs.length < 3 || segs[0] !== '**' || segs[segs.length - 1] !== '**') return undefined;
+  const run = segs.slice(1, -1);
+  return run.every((s) => s !== '' && !/[*?[\]{}\\!]/.test(s)) ? run : undefined;
+}
+
+/** Whether a POSIX path's directories hold `run` as consecutive segments. */
+function inDirectoryRun(path: string, run: string[]): boolean {
+  const dirs = path.split('/').slice(0, -1);
+  for (let i = 0; i + run.length <= dirs.length; i++) {
+    if (run.every((s, j) => dirs[i + j] === s)) return true;
+  }
+  return false;
+}
+
+/**
+ * Per file, the ids of the rules that read it as a file of its own kind, sorted (#15301, D6): a rule with a
+ * non-empty `paths.include` that, by the reach `enginePlan` uses (its languages, and its include), is handed
+ * the file. A rule without `paths.include` reads every file of its languages and is never named. The engine
+ * also applies a rule's `paths.exclude`; an exclude that names a directory run (`excludedRun`) is applied
+ * here too, so a rule that leaves `androidTest/` out is not named for a manifest there. Pass the rules that
+ * run (`enginePlan`'s `rules`). A file no such rule reads has no entry.
+ */
+export function readersOf(rules: RuleMeta[], files: string[]): Map<string, string[]> {
+  const reach = ruleReach(files);
+  const out = new Map<string, string[]>();
+  for (const r of rules) {
+    if (r.include === undefined || r.include.length === 0) continue;
+    const { reads } = reach(r);
+    const runs = (r.exclude ?? []).map(excludedRun).filter((x): x is string[] => x !== undefined);
+    for (const i of reads === 'all' ? files.keys() : reads) {
+      const f = files[i] as string;
+      if (runs.some((run) => inDirectoryRun(f, run))) continue;
+      const list = out.get(f);
+      if (list) list.push(r.id);
+      else out.set(f, [r.id]);
+    }
+  }
+  for (const list of out.values()) list.sort();
+  return out;
 }
 
 /** The files handed to the engine for these rules (`enginePlan`). */
@@ -665,6 +714,7 @@ export function buildRecord(i: BuildInput): EvidenceRecord {
     scope: i.scope,
     activities,
     signals,
+    declaration_files: i.declarationFiles ?? [],
     searched_not_found,
     components,
     ignored,

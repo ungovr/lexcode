@@ -1,0 +1,11 @@
+# An invented lexlint.yml whose app.scope leaves docs/ out. No real application is described.
+version: 1
+app:
+  name: declaration-files-example
+  scope:
+    exclude:
+      - docs/**
+profile:
+  activities:
+    - ships_mobile_app
+    - tracks_devices

@@ -1,0 +1,132 @@
+import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { findDeclarationFiles, NO_LIST_NOTICE } from '../../src/declaration-files/find.js';
+import { enginePlan, readersOf } from '../../src/record/build.js';
+import { readAppScope } from '../../src/commands/scan.js';
+import { loadRuleSet } from '../../src/rules/load.js';
+import { listFiles } from '../../src/scope/files.js';
+import type { RuleMeta, RuleSet } from '../../src/types.js';
+import { DECLARATION_FIXTURE, EXPECTED_SECTION, NOT_CURRENT_HINTS, NOT_READ, PACKAGE_RULES } from '../helpers/declaration-files.js';
+import { tree } from './helpers.js';
+
+let rs: RuleSet;
+let work: string;
+
+beforeEach(() => {
+  vi.stubEnv('LEXCODE_RULES_HOME', PACKAGE_RULES);
+  rs = loadRuleSet();
+  // A copy outside any git work tree, so the walk (not this repository's git index) lists its files.
+  work = mkdtempSync(join(tmpdir(), 'lexcode-decl-'));
+  cpSync(DECLARATION_FIXTURE, work, { recursive: true });
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  rmSync(work, { recursive: true, force: true });
+});
+
+/** The section for the fixture, as the scan builds it: scope from lexlint.yml, readers from the rules that run. */
+function sectionFor(includeTests: boolean, set: RuleSet = rs): ReturnType<typeof findDeclarationFiles> {
+  const scope = readAppScope(work);
+  const { files } = listFiles(work, { include: scope?.include ?? [], exclude: scope?.exclude ?? [], includeTests });
+  return findDeclarationFiles(work, files, enginePlan(set.rules, files).rules, set);
+}
+
+describe('findDeclarationFiles over test/repos/declaration-files', () => {
+  it('lists the declaration files in scope, field for field', () => {
+    const { section, notices } = sectionFor(false);
+    expect(section).toEqual(EXPECTED_SECTION);
+    expect(notices).toEqual([]);
+  });
+
+  it('leaves out a web app manifest, a JSON whose literal is past the window, a test manifest and a file app.scope excludes', () => {
+    const paths = sectionFor(false).section.flatMap((k) => k.files.map((f) => f.path));
+    for (const p of ['web/manifest.json', 'data/big.json', 'app/src/androidTest/AndroidManifest.xml', 'docs/PRIVACY.md']) expect(paths).not.toContain(p);
+  });
+
+  it('lists the test manifest under --include-tests, read by no rule since the launcher rule excludes androidTest', () => {
+    const android = sectionFor(true).section.find((k) => k.kind === 'android_manifest');
+    expect(android?.files).toEqual([
+      { path: 'app/src/androidTest/AndroidManifest.xml', read_by: [], note: NOT_READ },
+      { path: 'app/src/main/AndroidManifest.xml', read_by: ['lexcode.mobile.android-manifest-launcher'] },
+    ]);
+  });
+
+  it('carries no hint whose id is not current in the pinned registry', () => {
+    const text = JSON.stringify(sectionFor(false).section);
+    for (const id of NOT_CURRENT_HINTS) {
+      expect(rs.registry.get(id)?.status).not.toBe('current');
+      expect(text).not.toContain(`"${id}"`);
+    }
+    // The pin is not empty by accident: the list itself names every one of them.
+    const listed = new Set(rs.declarationList?.kinds.flatMap((k) => k.hints.map((h) => h.id)));
+    for (const id of NOT_CURRENT_HINTS) expect(listed.has(id)).toBe(true);
+  });
+
+  it('a rule set without the list yields no section and one notice', () => {
+    const { declarationList: _, ...bare } = rs;
+    expect(sectionFor(false, bare)).toEqual({ section: [], notices: [NO_LIST_NOTICE] });
+    expect(NO_LIST_NOTICE).toBe('this rule set holds no declaration files list, so no declaration file was looked for');
+  });
+});
+
+describe('findDeclarationFiles on its own trees', () => {
+  it('lists a file that is two kinds under each, and leaves out a file it cannot open', () => {
+    const root = tree({ 'manifest.json': '{"manifest_version": 3, "oauth_config": {}}' });
+    const { section } = findDeclarationFiles(root, ['manifest.json', 'gone/manifest.json'], [], rs);
+    expect(section.map((k) => k.kind)).toEqual(['browser_extension_manifest', 'slack_app_manifest']);
+    expect(section.map((k) => k.files)).toEqual([
+      [{ path: 'manifest.json', read_by: [], note: NOT_READ }],
+      [{ path: 'manifest.json', read_by: [], note: NOT_READ }],
+    ]);
+  });
+
+  it('sorts files by path and gives an empty list when nothing is found', () => {
+    const root = tree({ 'b/PRIVACY.md': 'x', 'a/TERMS.md': 'y', 'src/app.py': 'print(1)' });
+    const { section } = findDeclarationFiles(root, ['src/app.py', 'b/PRIVACY.md', 'a/TERMS.md'], [], rs);
+    expect(section.map((k) => k.files.map((f) => f.path))).toEqual([['a/TERMS.md', 'b/PRIVACY.md']]);
+    expect(findDeclarationFiles(root, ['src/app.py'], [], rs)).toEqual({ section: [], notices: [] });
+  });
+});
+
+describe('readersOf', () => {
+  const rule = (id: string, over: Partial<RuleMeta>): RuleMeta => ({
+    id,
+    file: '/nowhere.yml',
+    activity: 'ships_mobile_app',
+    mentioned: 'performs',
+    strength: 'evidence',
+    definition: '',
+    languages: ['xml'],
+    message: '',
+    replaces: [],
+    ...over,
+  });
+
+  it('names the rules whose include admits the file, sorted, and never a rule without include', () => {
+    const rules = [
+      rule('z.launcher', { include: ['AndroidManifest.xml'] }),
+      rule('a.launcher', { include: ['AndroidManifest.xml'] }),
+      rule('every.xml', {}),
+      rule('other.xml', { include: ['pom.xml'] }),
+      rule('generic.manifest', { languages: ['generic'], include: ['AndroidManifest.xml'] }),
+      rule('python.only', { languages: ['python'], include: ['AndroidManifest.xml'] }),
+    ];
+    const got = readersOf(rules, ['app/AndroidManifest.xml', 'pom.xml', 'x.xml']);
+    expect(got.get('app/AndroidManifest.xml')).toEqual(['a.launcher', 'generic.manifest', 'z.launcher']);
+    expect(got.get('pom.xml')).toEqual(['other.xml']);
+    expect(got.has('x.xml')).toBe(false);
+  });
+
+  it('leaves a file out for a rule whose paths.exclude names one of its directories, and keeps it for one that does not', () => {
+    const rules = [
+      rule('excludes.tests', { include: ['AndroidManifest.xml'], exclude: ['**/androidTest/**'] }),
+      rule('excludes.other', { include: ['AndroidManifest.xml'], exclude: ['**/src/test/**'] }),
+    ];
+    const got = readersOf(rules, ['app/src/androidTest/AndroidManifest.xml', 'app/src/main/AndroidManifest.xml', 'androidTest/AndroidManifest.xml']);
+    expect(got.get('app/src/androidTest/AndroidManifest.xml')).toEqual(['excludes.other']);
+    expect(got.get('androidTest/AndroidManifest.xml')).toEqual(['excludes.other']);
+    expect(got.get('app/src/main/AndroidManifest.xml')).toEqual(['excludes.other', 'excludes.tests']);
+  });
+});

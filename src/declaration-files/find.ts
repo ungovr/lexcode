@@ -1,0 +1,80 @@
+import { join } from 'node:path';
+import { readRegularHead } from '../fsread.js';
+import { readersOf } from '../record/build.js';
+import type { DeclarationSection, RuleMeta, RuleSet } from '../types.js';
+import { CONTAINS_WINDOW, dependencyOf, kindsOf, patternFor } from './match.js';
+
+/** The notice of a scan whose rule home holds no declaration files snapshot. */
+export const NO_LIST_NOTICE = 'this rule set holds no declaration files list, so no declaration file was looked for';
+
+/** The note on a listed file no rule reads (D6). */
+export const NOT_READ_NOTE = 'declaration file present, not read by LexCode';
+
+const EMPTY = new Uint8Array(0);
+
+/**
+ * The files of `files` on LexLint's activity declaration files list, by kind in list order, found kinds only,
+ * each kind's files sorted by path (#15301). A file that is two kinds is listed under each. A file is opened,
+ * for its first CONTAINS_WINDOW bytes, only when its path matches a kind that asks for a `contains` literal;
+ * one that cannot be opened then is left out, since the scan's own notice counts a file it cannot open.
+ *
+ * `rules` are the rules that run, and `read_by` names those that read the file (`readersOf`). `handed`, when
+ * given, is the set of files the engine is handed: a file outside it (one skipped for a long line) is read by
+ * no rule. A hint is listed once per kind at signal strength, and only when its id is current in the rule
+ * set's registry (D5): a hint is a pointer for a reader, never evidence.
+ */
+export function findDeclarationFiles(
+  root: string,
+  files: string[],
+  rules: RuleMeta[],
+  rs: RuleSet,
+  handed?: ReadonlySet<string>,
+): { section: DeclarationSection[]; notices: string[] } {
+  const list = rs.declarationList;
+  if (list === undefined) return { section: [], notices: [NO_LIST_NOTICE] };
+
+  const byKind = new Map<string, string[]>();
+  for (const path of files) {
+    const needsHead = list.kinds.some((k) => k.contains !== undefined && k.patterns.some((p) => patternFor(p).test(path)));
+    let kinds = kindsOf(path, EMPTY, list);
+    if (needsHead) {
+      try {
+        kinds = kindsOf(path, readRegularHead(join(root, ...path.split('/')), CONTAINS_WINDOW, { insideRoot: root }), list);
+      } catch {
+        continue;
+      }
+    }
+    for (const k of kinds) {
+      const paths = byKind.get(k);
+      if (paths) paths.push(path);
+      else byKind.set(k, [path]);
+    }
+  }
+
+  const found = [...new Set([...byKind.values()].flat())];
+  const readers = readersOf(rules, handed === undefined ? found : found.filter((f) => handed.has(f)));
+  const section: DeclarationSection[] = [];
+  for (const k of list.kinds) {
+    const paths = byKind.get(k.kind);
+    if (paths === undefined) continue;
+    section.push({
+      kind: k.kind,
+      name: k.name,
+      read: k.read,
+      hints: k.hints.filter((h) => rs.registry.get(h.id)?.status === 'current').map((h) => ({ id: h.id, when: h.when, strength: 'signal' as const })),
+      files: [...paths]
+        .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+        .map((path) => {
+          const readBy = readers.get(path) ?? [];
+          const dependency = dependencyOf(path, list.dependencyDirs);
+          return {
+            path,
+            read_by: [...readBy],
+            ...(dependency !== undefined ? { dependency } : {}),
+            ...(readBy.length === 0 ? { note: NOT_READ_NOTE } : {}),
+          };
+        }),
+    });
+  }
+  return { section, notices: [] };
+}

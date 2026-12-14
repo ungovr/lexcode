@@ -46,7 +46,8 @@ export function compilePattern(glob: string): RegExp {
 
 const compiled = new Map<string, RegExp>();
 
-function patternFor(glob: string): RegExp {
+/** A glob compiled once (`compilePattern`). */
+export function patternFor(glob: string): RegExp {
   let rx = compiled.get(glob);
   if (rx === undefined) {
     rx = compilePattern(glob);
