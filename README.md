@@ -10,8 +10,8 @@
 <h1 align="center">LexCode</h1>
 
 <p align="center">
-  LexLint's code reader. It writes down, file and line, what your code does,<br>
-  and fails the build when your declaration stops saying it.
+  LexLint's code reader. It looks in your code for LexLint's activities<br>
+  and writes down, file and line, where the code does each one.
 </p>
 
 <p align="center">
@@ -30,22 +30,27 @@
 
 ---
 
-LexCode reads a repository on your machine and records what the code does in
-the words LexLint uses for activities: crawling other sites, recording a
-voice, tracking a device, generating content with a model, sending messages
-nobody asked for. In CI, `lexcode check` holds your declaration
-(`ACTIVITIES.md` or `lexlint.yml`) to that evidence.
+LexCode looks in a repository on your machine for the
+[activities in LexLint's registry](https://lexlint.io/activities) that code can
+show, such as crawling other sites, recording a voice, tracking a device,
+generating content with a model or sending messages nobody asked for, and
+writes down, file and line, where the code does each one. It looks for those
+activities, not for everything the code does.
 
-It says what the code does, never what law applies, and it never writes a
-declaration for you. Law comes later, from the
-[LexLint lint](https://lexlint.io), for your own jurisdictions and roles.
-LexCode is not legal advice.
+The record is useful with no declaration, and the
+[LexLint lint](https://lexlint.io) starts from it. If you keep a declaration
+(`ACTIVITIES.md` or `lexlint.yml`), `lexcode check` can also hold it to that
+evidence in CI.
+
+What it writes is evidence, never a statement of what law applies, and
+LexCode never writes a declaration for you. Law comes later, from the LexLint lint,
+for your own jurisdictions and roles. LexCode is not legal advice.
 
 ## Run it
 
 ```sh
 npx @ungovr/lexcode scan    # writes lexcode.json in the repository root
-npx @ungovr/lexcode check   # compares the code with your declaration
+npx @ungovr/lexcode check   # if you keep a declaration, compares the code with it
 ```
 
 Or install it: `npm install -g @ungovr/lexcode`, then `lexcode scan`. Node 20
