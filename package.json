@@ -1,6 +1,6 @@
 {
   "name": "@ungovr/lexcode",
-  "version": "1.5.2",
+  "version": "1.6.0",
   "description": "Local evidence, file and line, of where a repository's code does LexLint's activities, and a drift check for CI if you keep a declaration.",
   "license": "MIT",
   "author": "UnGovr",
