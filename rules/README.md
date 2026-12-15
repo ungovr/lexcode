@@ -41,12 +41,13 @@ stronger. Recall is printed, never gated.
 | `trains_models` | 1 | 0 | 0 | moodle |
 <!-- recall:end -->
 
-The `ships_encryption` row, and the `ships_encryption` rows of the app readings
-below, were measured before the encryption rules were redrawn: the rules now
-read the platform's own ciphers and key agreement (the JDK's `Cipher`, .NET's
-`Aes`, Node's crypto module and the rest) and no longer read password hashing,
-and an encrypted attribute that holds only sign-in data no longer counts (see
-"Shipping encryption"). They are measured again at release.
+The `ships_encryption` rows of the app readings below were measured again on
+1.6.0, after the encryption rules were redrawn: the rules now read the
+platform's own ciphers and key agreement (the JDK's `Cipher`, .NET's `Aes`,
+Node's crypto module and the rest) and no longer read password hashing, and an
+encrypted attribute that holds only sign-in data no longer counts (see
+"Shipping encryption"). The one exception is the Canvas LMS reading, which was
+not run again for this release.
 
 <!-- canvas:start -->
 ### Canvas LMS, read with Ruby
@@ -92,31 +93,36 @@ printed, never gated.
 <!-- sakai:start -->
 ### Sakai, read with Java and the Maven manifest
 
-Measured 2026-11-11 over `sakaiproject/sakai` at commit `f86a5cb`, with lexcode
-`v1.2` (branch build at commit `703f059`), against a reading of the same
+Measured 2026-12-14 over `sakaiproject/sakai` at commit `f86a5cb`, with lexcode
+1.6.0 (release branch build at commit `c8c6ef0`), against a reading of the same
 commit by an agent that had not seen the Java rules (the key's own header calls
-it unreviewed), kept unchanged. The reading includes 11 activities from code, marks 12 as
-absent and leaves 3 unsure. lexcode read 17,074 files (6,561 of them Java) and
-1,067 script copies drawn from HTML, JSP and Vue files, in 141 seconds and
-1.6 GB, and the check reports 0 FAIL.
+it unreviewed), kept unchanged except for three later edits: its
+`ships_encryption` row was redrawn on 2026-11-15 to rest on the encryption of
+personal data and not of credentials, and its `crawls_web` and
+`operates_social_platform` rows were read a second time on 2026-12-14 and
+stand. The reading includes 11 activities from code, marks 12 as absent and
+leaves 3 unsure. Every figure below is from one run, `lexcode scan` and `lexcode
+check --declaration` with that build: lexcode read 17,074 files and 1,063
+extracted script copies, in 72 seconds (scan) and 71 seconds (check), 0.55 GB at
+most, on a shared machine (load average about 25 when the scan started). The
+check reports 0 FAIL and 0 WARN.
 
 **Score: 7 of 11 found at evidence strength, one of them on other evidence, 1 signal only, 3 missed. No
 evidence contradicts a row the reading marks absent, and the 3 unsure rows
 (`relies_on_digital_identity`, `aggregates_content`, `processes_biometrics`)
-drew nothing, so they are neither found nor missed.** Of the 7, 4 are found on
-the code the reading cites (`automated_outreach`, `records_text_chat`,
-`processes_voice`, `ships_encryption`), 2 on other code in the same product
+drew nothing, so they are neither found nor missed.** The score is the same as
+on 1.2. Of the 7, 4 are found on the code the reading cites
+(`automated_outreach`, `records_text_chat`, `processes_voice`,
+`ships_encryption`), 2 on other code in the same product
 (`processes_personal_data`, `distributes_software_product`) and 1 on other
 evidence (`crawls_web`: a Playwright dependency in Sakai's browser-test module,
-not the calendar fetcher the reading cites). The Java rules read every Java
-file: the engine reported no Java parse error, and its 17 unread files are 16
-JavaScript files (5 read directly and 11 script copies, mostly Thymeleaf and JSP
-markup left inside a script) and one properties file. Recall is
-printed, never gated.
+not the calendar fetcher the reading cites). The engine could not read 14 files,
+and the notice names 10 of them: HTML templates, JSP pages and JavaScript files,
+none of them Java. Recall is printed, never gated.
 
 | Activity | The reading | lexcode | Verdict |
 |---|---|---|---|
-| `processes_personal_data` | include: `BaseUserDirectoryService.java:110`, `User.java:65`, `UserProfile.java:43`, `UsageSessionServiceAdaptor.java:195`, `ContentReviewServiceTurnitinOC.java:1020` | found, performs, 43 matches: 41 `lexcode.personal.java-client-ip-captured` (for example `access/.../AccessServlet.java:470`) and 2 `lexcode.personal.java-entity-field` (`plus/api/.../Subject.java:76` email, `polls/api/.../Vote.java:59` ip) | Found, on other code. None of the five cited files is matched: the account, profile and session beans are not a shape a rule names. The matches hold personal data too (a visitor's address logged with a request, a stored email, a vote's address) |
+| `processes_personal_data` | include: `BaseUserDirectoryService.java:110`, `User.java:65`, `UserProfile.java:43`, `UsageSessionServiceAdaptor.java:195`, `ContentReviewServiceTurnitinOC.java:1020` | found, performs, 43 matches: 41 `lexcode.personal.java-client-ip-captured` (for example `access/.../AccessServlet.java:470`) and 2 `lexcode.personal.java-entity-field` (`plus/api/.../Subject.java:76` email, `polls/api/.../Vote.java:59` ip); 1 signal, `lexcode.personal.lti-privacy-level` at `plus/provider/src/main/webapp/WEB-INF/descriptor.json:13` | Found, on other code. None of the five cited files is matched: the account, profile and session beans are not a shape a rule names. The matches hold personal data too (a visitor's address logged with a request, a stored email, a vote's address). The signal is new in 1.6.0 (the LTI tool configuration's privacy level), in a file the reading does not cite |
 | `ships_consumer_interface` | include: `SkinnableCharonPortal.java:150`, `library/.../gateway/about.html`, `ContainerLogin.java`, `reset-pass/reset-pass/pom.xml` | missed (nothing in the record) | Missed. The portal is a servlet (`extends HttpServlet implements Portal`), the gateway pages are static HTML and the sign-in is a container-login class; the Java signal rules (a sign-up route, screen or permit) matched nothing in Sakai |
 | `automated_outreach` | include: `AssignmentDueReminderServiceImpl.java:107` and `:158`, `BaseDigestService.java:663`, `UserMessagingServiceImpl.java:185`, `SignupNotifyJob.java:70` | found, performs 25 (20 `lexcode.outreach.java-send-in-loop`, 5 `java-send-in-scheduled-job`) and enables 1 (`pkg:maven/nl.martijndwars/web-push@5.1.1`, `kernel/kernel-impl/pom.xml:343`); signal `lexcode.outreach.java-sms-call-push-send` at `UserMessagingServiceImpl.java:689` | Found, on the same code the reading cites: `AssignmentDueReminderServiceImpl.java:158` exactly, `BaseDigestService.java:671`, `SignupNotifyJob.java:137`, and the web-push client and the push-send signal are the browser notifications the reading describes in `UserMessagingServiceImpl` |
 | `records_text_chat` | include: `chat/.../ChatMessage.java:58` and `:91` | found, performs, 1 match; `lexcode.chat.java-chat-message-entity` at `chat/chat-api/api/.../ChatMessage.java:69` | Found, on the same class: the match is the class declaration between the two lines the reading cites |
@@ -124,7 +130,7 @@ printed, never gated.
 | `processes_voice` | include: `SakaiAudioRecorder.js:44`, `SakaiAccount.js:575`, `ProfileController.java:253`, `AudioUploadActionListener.java:53`, `assignment/tool/.../video-recorder.js:24` | found, performs, 1 match; `lexcode.voice.mediarecorder-microphone` at `SakaiAudioRecorder.js:46`; 4 signals `lexcode.voice.getusermedia-audio` (`SakaiAudioRecorder.js:39` and `:44`, `assignment/tool/.../video-recorder.js:24`, `library/.../sakai-recorder.js:113`) | Found, on the same code: the recorder component the reading lists first, with the assignment video recorder as a signal. The Java handlers that receive the clip (`ProfileController`, `AudioUploadActionListener`) are not matched |
 | `records_calls` | include: `MicrosoftCommonServiceImpl.java:2421`, `:2533`, `:2543`, `:2566`, `MeetingsController.java:778` (the reading calls it a close call) | missed (searched, not found) | Missed. Sakai reads Teams recordings through the Microsoft Graph client (`getOnlineMeetingRecordings`); the Java meeting-recording rule names LiveKit, Chime, Connect, Vonage, Zoom, notetaker bots and Daily, and Graph is not among them |
 | `crawls_web` | include: `BaseExternalCalendarSubscriptionService.java:816` and `:824`, `default.sakai.properties:2346`, `LinkMigrationHelperImpl.java:291`, `GetArchivesJob.java:80` (the reading calls it a close call) | found, enables, 1 match; `pkg:maven/com.microsoft.playwright/playwright@1.64.0` at `e2e-tests/pom.xml:43` | Found, on other evidence, not the reading's code: the dependency belongs to Sakai's browser-test module (`e2e-tests`) and carries no test scope, so it counts. The calendar fetch, the link follower and the archive job are not matched. Counted as found because it is an evidence row for the activity, though a person would not call it the right reason |
-| `ships_encryption` | include: `PasswordService.java:166` and `:174` (PBKDF2), `EncryptionUtilityServiceImpl.java:29` (Jasypt AES-256), `SimpleEncryption.java:45`, `MicrosoftConfigurationServiceImpl.java:48` | found, performs 1 and enables 2; `lexcode.crypto.java-library-encryption` at `kernel/kernel-impl/.../EncryptionUtilityServiceImpl.java:29` (`new AES256TextEncryptor()`), `pkg:maven/org.jasypt/jasypt@1.9.3` (`kernel/kernel-impl/pom.xml:311`) and `pkg:maven/org.bouncycastle/bcprov-jdk18on@1.85` (`:348`) | Found, on a line the reading cites. The other cited locations use the JDK's own crypto (PBKDF2, `Cipher` AES-CBC and AES-GCM), which the rules of that commit left to the platform, so they were not matched; the row was found through Jasypt. Since then `java-platform-encryption` reads a JDK `Cipher`, and PBKDF2 is password hashing, which no rule reads; and the Bouncy Castle `bcprov` artifacts enable nothing in the component map (#13336), so the row is found through Jasypt alone |
+| `ships_encryption` | include: `providers/unboundid/.../SimpleLdapCandidateAttributeMapper.java:136` and `:242` and `providers/userdetail/.../ValueEncryptionUtilities.java:49` and `:92` (AES-CBC over the LDAP candidate ids, student numbers and additional-info values on the user record). The reading rules out the kernel's AES-256 configuration-secret encryption, the LTI shared-secret encryption and the Microsoft credential encryption as protecting credentials, and the PBKDF2 password hashing | found, performs 15 and enables 1; `lexcode.crypto.java-platform-encryption`, 14 matches, among them `providers/userdetail/.../ValueEncryptionUtilities.java:92` and `:147`, `lti/lti-common/.../SimpleEncryption.java:62` and `:105`, `microsoft-integration/impl/.../MicrosoftConfigurationServiceImpl.java:205` and `:233`, `msgcntr/.../PrivateMessageManagerImpl.java:2564` and `:2585` and `libs/tomahawk/.../StateUtils.java:308` and `:451`; `lexcode.crypto.java-library-encryption` at `kernel/kernel-impl/.../EncryptionUtilityServiceImpl.java:29` (`new AES256TextEncryptor()`); `pkg:maven/org.jasypt/jasypt@1.9.3` (`kernel/kernel-impl/pom.xml:311`) | Found, on a line the reading cites (`ValueEncryptionUtilities.java:92`, the AES-CBC use the reading draws the row on). The LDAP mapper lines are not matched. The record also shows 3 sites the reading rules out as credential encryption (the Jasypt call at `EncryptionUtilityServiceImpl.java:29` with its `pom.xml:311` dependency, the LTI `SimpleEncryption.java` and the Microsoft configuration service); the row stands without them, and they are a candid disagreement over what counts, not a contradiction of an absent row. PBKDF2 draws nothing, since password hashing is no part of this activity. The `bcprov` artifacts, which the 1.2 run counted, enable nothing now (#13336) |
 | `distributes_software_product` | include: `README.md:28` and `:41`, `pack/pack-bin/pom.xml:12`, `docker/Dockerfile.source:19`, `pom.xml:24` | found, performs, 50 matches: `lexcode.distribute.maven-publish-plugin` at `master/pom.xml:163` (the Sonatype central-publishing plugin) and 49 `lexcode.distribute.package-json-publish-config` over `webcomponents/.../packages/*/package.json` | Found, on other code. The Maven publishing plugin is the reading's "API artifacts others embed"; the 49 package files are Sakai's `@sakai-ui` npm packages, each with a public `publishConfig`. The README, the binary pack and the Dockerfile are not matched |
 | `operates_social_platform` | include: `commons/README.md:3`, `commons/api/.../Post.java:38`, `ConversationsPost.java:40`, `MessageImpl.java:40`, `SocialNetworkingInfo.java:33` | signal only, 2 matches; `lexcode.social.java-post-model` at `commons/api/.../datamodel/Post.java:37` and `conversations/api/.../ConversationsPost.java:39` | Signal only, on two of the files the reading cites (the Commons wall post and the Conversations post). The forum message and the profile social links are not matched |
 
@@ -132,21 +138,26 @@ Unsure in the reading, and not scored: `relies_on_digital_identity`,
 `aggregates_content` and `processes_biometrics`. lexcode reported nothing for
 any of the three.
 
-Scan notices, as printed: 8 minified files skipped, 1 PHP file not read, 2 Maven
-dependencies recorded without a version, and the engine could not read 17 files
-(none of them Java).
+Scan notices, as printed: 8 bundled, minified or generated files skipped, 2 Maven
+dependencies with a version lexcode cannot resolve recorded without one, and the
+engine could not read 14 files (the 10 the notice names are not Java). The scan
+also reports 1 declaration file, `plus/provider/src/main/webapp/WEB-INF/descriptor.json`
+(an LTI tool configuration), read by the `lti-privacy-level` rule.
 <!-- sakai:end -->
 
 <!-- canvas-android:start -->
 ### Canvas Student, Teacher and Parent for Android, read with Kotlin and Gradle
 
-Measured 2026-11-11 over `instructure/canvas-android` at commit `896f61f`, with
-lexcode `v1.2` (branch build at commit `703f059`), against a reading of
+Measured 2026-12-14 over `instructure/canvas-android` at commit `896f61f`, with
+lexcode 1.6.0 (release branch build at commit `c8c6ef0`), against a reading of
 the same commit by an agent that had not seen the Kotlin rules (the key's own
 header calls it unreviewed), kept unchanged. The reading includes 11 activities
-from code, marks 13 as absent and leaves 2 unsure. lexcode read 7,018 files (the `androidTest`
-files are not read by default, and 25 symbolic links are skipped) in 43 seconds
-and 2.0 GB, and the check reports 0 FAIL.
+from code, marks 13 as absent and leaves 2 unsure. Every figure below is from one
+run, `lexcode scan` and `lexcode check --declaration` with that build: lexcode
+read 7,018 files and 4 extracted copies (the `androidTest` files are not read by
+default, and 25 symbolic links are skipped) in 28 seconds (scan) and 25 seconds
+(check), 0.42 GB at most, on a shared machine (load average about 23 when the
+scan started). The check reports 0 FAIL and 0 WARN.
 
 **Score: 5 of 11 found at evidence strength, 1 signal only, 5 missed. One miss is
 the ruled miss for an Android app (`distributes_software_product`); the other 4
@@ -167,7 +178,7 @@ printed, never gated.
 |---|---|---|---|
 | `processes_personal_data` | include: `canvasapi2/models/User.kt:25`, `ApiPrefs.kt:120`, `SetupPendoTrackingUseCase.kt:61`, `PushExternalReceiver.kt:40` | found, performs 2 and enables 13; `lexcode.personal.kt-entity-field` at `libs/pandautils/.../room/offline/entities/UserEntity.kt:33` and `:34` (`primaryEmail`, `email`); `pkg:maven/sdk.pendo.io/pendoIO` (4 manifest lines) and `pkg:maven/com.google.firebase/firebase-crashlytics` and `-ndk` (9) | Found, on related code. The Room table that stores the signed-in user offline holds the email the reading describes; the reading's own four locations (the API model, the preferences, the Pendo setup, the push receiver) are not matched. The analytics and crash-report SDKs that receive the user id are the enables rows |
 | `tracks_devices` | include: `libs/pandautils/build.gradle:239`, `apps/teacher/build.gradle:284`, `apps/parent/build.gradle:236`, `SetupPendoTrackingUseCase.kt:69`, `Analytics.kt:35`, `apps/student/.../AndroidManifest.xml:82` | found, performs 7 and enables 13; `lexcode.tracking.kt-analytics-calls` at `SetupPendoTrackingUseCase.kt:70` and `:73` (`Pendo.setup`, `Pendo.startSession`), `Analytics.kt:35` and `:40` (`Pendo.track`), `WidgetLogger.kt:82` and `:87`, `AnalyticsConsentHandler.kt:54`; `pkg:maven/sdk.pendo.io/pendoIO@3.9.%2B` at the three `build.gradle` lines the reading cites | Found, on the same code, to the file and line for the three dependency declarations and the `Analytics.kt` call. The manifest line is not matched |
-| `processes_voice` | include: `FloatingRecordingView.kt:361` and `:362`, the student and teacher `AndroidManifest.xml` microphone permissions, `SpeedGraderCommentsSection.kt:277` | found, performs, 1 match; `lexcode.voice.kt-microphone-capture` at `libs/pandautils/.../views/FloatingRecordingView.kt:362` | Found, on a line the reading cites. The manifest permissions and the grading comment screen are not matched |
+| `processes_voice` | include: `FloatingRecordingView.kt:361` and `:362`, the student and teacher `AndroidManifest.xml` microphone permissions, `SpeedGraderCommentsSection.kt:277` | found, performs, 1 match; `lexcode.voice.kt-microphone-capture` at `libs/pandautils/.../views/FloatingRecordingView.kt:362`; 2 signals `lexcode.voice.android-manifest-record-audio` at `apps/student/src/main/AndroidManifest.xml:28` and `apps/teacher/src/main/AndroidManifest.xml:24` | Found, on a line the reading cites. The 2 manifest signals are new in 1.6.0 and sit on the reading's own manifest lines (the `RECORD_AUDIO` permission), which were not matched before. The grading comment screen is not matched |
 | `generates_content` | include: `AiAssistRepository.kt:25`, `JourneyAssistAPI.kt:10`, `AiAssistFlashcardViewModel.kt:75`, `AiAssistQuizViewModel.kt:95` | missed (searched, not found) | Missed. The assistant is a Retrofit interface to Canvas's own service (`@POST("assist") suspend fun answerPrompt(...)`), called as `journeyAssistAPI.answerPrompt(...)`; no model SDK or dependency is present for a rule to name, which is the same shape as the Ruby Canvas misses |
 | `generates_text` | include: `AiAssistRepository.kt:25`, `AiAssistChatViewModel.kt:76`, `AiAssistFlashcardViewModel.kt:75`, `AiAssistQuizViewModel.kt:95`, `StudentLoginNavigation.kt:60` | missed (searched, not found) | Missed, for the same reason as `generates_content` |
 | `deploys_chatbot` | include: `AiAssistChatScreen.kt:52`, `AiAssistChatViewModel.kt:57`, `AiAssistMainViewModel.kt:73` | missed (searched, not found) | Missed, for the same reason: a chat screen over Canvas's own endpoint, with no chat-model call in the app |
@@ -184,36 +195,43 @@ Scan notices, as printed: 25 symbolic links skipped, 1 Dart file not read, 24
 Gradle dependencies recorded without a version (a platform BOM, a plugin or a
 computed value), 18 Gradle dependencies named by a constant or variable that
 lexcode does not evaluate and so does not record, 1 file with a line over
-100,000 characters skipped, and the engine could not read 9 files.
+100,000 characters skipped, 2 files handed to the engine over 1,000,000 bytes
+(JSON), where a rule that first checks a whole file for a name can miss matches,
+and the engine could not read 9 files.
 <!-- canvas-android:end -->
 
 <!-- moodle:start -->
 ### Moodle, read with PHP and the Composer manifest
 
-Measured 2026-11-12 over `moodle/moodle` at commit `afbcc55`, with lexcode
-`v1.3` (branch build at commit `5f2d303`), against a reading of the same commit
-by an agent that had not seen the PHP rules, checked row by row by a second
-reader who had not seen them either, kept unchanged. The reading includes 15
-activities from code, marks 9 as absent and leaves 2 unsure. Every figure below
-is from one run, `lexcode check --declaration` with that build, unless it names
-another: lexcode read 60,335 files and 2 script copies drawn from PHP views, in
-6 minutes 7 seconds and 3.7 GB on a shared machine (load average 6 to 8), and
-the check reports 0 FAIL. Before lexcode read PHP, a scan of the same commit
-took 4 minutes 4 seconds and 3.2 GB, and its notice named 52,544 of the same
-60,335 files as PHP it did not read (the check record does not count files by
-language).
+Measured 2026-12-14 over `moodle/moodle` at commit `afbcc55`, with lexcode
+1.6.0 (release branch build at commit `c8c6ef0`), against a reading of the same
+commit by an agent that had not seen the PHP rules, checked row by row by a
+second reader who had not seen them either, kept unchanged except for three
+later edits: its `ships_encryption` row was redrawn on 2026-11-15 to rest on the
+encryption of data and not of credentials, and its `crawls_web` and
+`operates_social_platform` rows were read a second time on 2026-12-14 and stand.
+The reading includes 15 activities from code, marks 9 as absent and leaves 2
+unsure. Every figure below is from one run, `lexcode scan` and `lexcode check
+--declaration` with that build, unless it names another: lexcode read 60,333
+files and 2 script copies drawn from PHP views, in 3 minutes 52 seconds (scan)
+and 3 minutes 33 seconds (check), 2.6 GB at most, on a shared machine (load
+average about 19 when the scan started), and the check reports 0 FAIL and 0
+WARN. Before lexcode read PHP, a scan of the same commit (measured 2026-11-12,
+not repeated) took 4 minutes 4 seconds and 3.2 GB, and its notice named 52,544
+of the same 60,335 files as PHP it did not read (the check record does not count
+files by language).
 
 **Score: 6 of 15 found at evidence strength, one of them on the Composer
 manifest only (`aggregates_content`), 2 signal only, 7 missed. No evidence
 contradicts a row the reading marks absent, and the 2 unsure rows
 (`tracks_devices`, `relies_on_digital_identity`) drew nothing, so they are
-neither found nor missed.** Before lexcode read PHP it found none of the 15,
+neither found nor missed.** The score is the same as on 1.3. Before lexcode read
+PHP it found none of the 15,
 showed 1 as a signal (`processes_voice`) and gave 1 false positive (an emoji
 table read as document-and-selfie verification, fixed in `5f2d303`). Of the 6
-found, 3 are on a line the reading cites (`records_calls`,
-`distributes_software_product`, and `automated_outreach` through its PHPMailer
-dependency), 1 on other code in a file the reading cites (`ships_encryption`),
-1 on the Composer manifest only (`aggregates_content`: SimplePie, the feed
+found, 4 are on a line the reading cites (`records_calls`,
+`distributes_software_product`, `ships_encryption` and `automated_outreach`
+through its PHPMailer dependency), 1 on the Composer manifest only (`aggregates_content`: SimplePie, the feed
 library behind the RSS block the reading cites) and 1 on other code
 (`processes_personal_data`). The 7 misses are Moodle's own idioms: the AI
 providers send a PSR-7 request through Moodle's HTTP client with the endpoint
@@ -233,7 +251,7 @@ never gated. Paths below are under `public/` unless they start with
 | `records_calls` | include: `mod/bigbluebuttonbn/classes/meeting.php:392`, `:394`, `classes/instance.php:860`, `classes/local/proxy/recording_proxy.php:178` | found, performs, 1 match; `lexcode.calls.php-bigbluebutton-record` at `mod/bigbluebuttonbn/classes/meeting.php:392` | Found, on the line the reading cites first (`$data['record'] = ...`) |
 | `crawls_web` | include: `blocks/rss_client/classes/task/refreshfeeds.php:122` and `:132`, `blog/lib.php:148`, `calendar/lib.php:2468`, `repository/url/lib.php:153` and `:170`, `composer.json:87` | signal only, 1 match; `lexcode.crawl.php-html-of-fetched-page` at `repository/url/lib.php:172` | Signal only, on the URL repository, which the reading calls the weakest of its four. The RSS task loops over the feed records but fetches each in a method of its own (`fetch_feed()`, through `moodle_simplepie`), which the loop rule does not follow into. The blog sync fetches through `moodle_simplepie` too (`blog/lib.php:152`, `set_feed_url()` at `:165`). The calendar cron loops over subscriptions (`lib/classes/task/calendar_cron_task.php:59`) and fetches two calls down, with Moodle's own `curl` class (`$curl->get($url)` at `calendar/lib.php:2476`), which no rule names |
 | `aggregates_content` | include: `blocks/rss_client/block_rss_client.php:183` and `:193`, `blog/lib.php:148`, `blog/external_blog_edit.php:76` | found, enables 1; `pkg:composer/simplepie/simplepie@1.9.0` at `composer.json:87`; 10 signals `lexcode.aggregate.php-feed-read` (6 in Moodle's own RSS block and blog code, 4 in vendored SimplePie) | Found by dependency: the feed library behind the RSS block the reading cites. The feed-read signals sit in that block (`blocks/rss_client/classes/task/refreshfeeds.php:131`) and in `blog/lib.php:165` |
-| `ships_encryption` | include: `lib/classes/authentication/password.php:153`, `lib/classes/encryption.php:184`, `mnet/lib.php:219`, `lib/classes/oauth2/setup.php:51`, `composer.json:57`, `:42`, `:82`, `:101` | found, performs 1 and enables 1; `lexcode.crypto.php-library-encryption` at `lib/classes/oauth2/setup.php:101` (`\Defuse\Crypto\Key::createNewRandomKey()`); `pkg:composer/phpseclib/phpseclib` at `lib/lti1p3/composer.json:27` (vendored, no version) | Found, in a file the reading cites, on the key for stored OAuth secrets rather than the RSA key pair at `:51`. `ext-openssl` and `ext-sodium` (`composer.json:42`, `:57`) are platform names, which the Composer reader does not record, and the component map gives `firebase/php-jwt` and `league/oauth2-server` no activity. Since then `phpseclib/phpseclib` enables nothing in the component map either (#13336); `php-library-encryption` reads its ciphers, key agreement, RSA encryption and SSH connections in the code |
+| `ships_encryption` | include: `mnet/lib.php:290` (`openssl_seal` over the XML-RPC requests and responses between sites), `mnet/xmlrpc/client.php:143` and `serverlib.php:229`, `message/output/airnotifier/message_output_airnotifier.php:206` (libsodium sealed boxes over push messages), `lib/aws-sdk/src/Crypto/AesGcmEncryptingStream.php:11` and `composer.json:42`. The reading rules out the sodium encryption of stored passwords and of the remember-username cookie (`lib/classes/encryption.php:184`), password hashing, `openssl_sign` signatures and token signing | found, performs 22; `lexcode.crypto.php-platform-encryption`, 21 matches, among them `mnet/lib.php:290`, `message/output/airnotifier/message_output_airnotifier.php:206`, the `openssl_open` calls at `mnet/xmlrpc/client.php:198` and `:212` and `mnet/xmlrpc/serverlib.php:62` and `:78`, `lib/classes/encryption.php:184` and `:231`, `admin/registration/check.php:42`, `backup/moodle2/backup_custom_fields.php:202` and `backup/util/plan/restore_step.class.php:146`, and 10 in vendored libraries (4 in the AWS SDK's `lib/aws-sdk/src/Crypto`, among them `AesGcmEncryptingStream.php:95`, and 6 in TCPDF); `lexcode.crypto.php-library-encryption` at `lib/classes/oauth2/setup.php:101` (`\Defuse\Crypto\Key::createNewRandomKey()`) | Found, on 2 lines the reading cites (`mnet/lib.php:290` and `message_output_airnotifier.php:206`) and in 3 more of its files (`mnet/xmlrpc/client.php`, `mnet/xmlrpc/serverlib.php` and the vendored `AesGcmEncryptingStream.php`). `ext-openssl` (`composer.json:42`) is a platform name, which the Composer reader does not record. The record also holds `encryption.php:184` and `:231`, the sodium secretbox over stored passwords and the remember-username cookie that the reading rules out as not data; the row stands without them, so this is a disagreement over what counts and not a contradiction of an absent row. The `phpseclib/phpseclib` dependency row of the 1.3 run is gone: it enables nothing in the component map (#13336) |
 | `distributes_software_product` | include: `composer.json:2`, `:5`, `:7`, `README.md:29` | found, performs, 44 matches; `lexcode.distribute.composer-package` at `composer.json:5`, and 43 in vendored libraries (38 `composer-package`, 3 `composer-bin`, 2 `php-phar-build`) | Found, on a line the reading cites (the package type). 43 of the 44 matches are vendored |
 | `operates_social_platform` | include: `mod/forum/db/install.xml:74`, `blog/locallib.php:566`, `lib/db/install.xml:768`, `:784`, `:1149`, `:2845` | missed (nothing in the record) | Missed. The PHP social rules read an Eloquent or Doctrine post, follow or message model, or a feed query keyed on followed accounts; Moodle's forums, blogs, comments and contacts are XML schema and `$DB` calls |
 | `generates_content` | include: `ai/placement/editor/classes/placement.php:33`, `ai/placement/courseassist/classes/placement.php:32`, `ai/provider/openai/classes/abstract_processor.php:118` | missed (searched, not found) | Missed. Each provider builds a PSR-7 request and sends it with `\core\di::get(http_client::class)->send($request, ['base_uri' => $this->get_endpoint()])`, the endpoint read from settings; the vendor's address is only a settings form's default. No SDK class, facade or literal endpoint sits at the call for a rule to name |
@@ -246,17 +264,18 @@ Unsure in the reading, and not scored: `tracks_devices` and
 
 **Vendored code outside `vendor/` (known gap).** lexcode reads it as Moodle's
 own code in this phase. Moodle's 18 `thirdpartylibs.xml` files list 127 library
-locations; 49 of the check record's 73 evidence rows lie under one of them: 43
-of the 44 `distributes_software_product` matches, 1 of the 3
-`processes_personal_data` matches (`enrol/lti/ims-blti/blti.php:190`), the
-`ships_encryption` dependency row (`lib/lti1p3/composer.json:27`) and 4 of the
-10 `aggregates_content` signals (SimplePie). No found row rests on vendored
+locations; 58 of the check record's 93 evidence and signal rows lie under one of
+them: 43 of the 44 `distributes_software_product` matches, 1 of the 3
+`processes_personal_data` matches (`enrol/lti/ims-blti/blti.php:190`), 10 of the
+22 `ships_encryption` matches (4 in the AWS SDK and 6 in TCPDF) and 4 of the 10
+`aggregates_content` signals (SimplePie). No found row rests on vendored
 evidence alone. Of the 109 Composer dependency rows (`lexcode deps` on the same
-commit), 60 come from vendored libraries' `composer.json` files; 64 carry no
-version, 60 of those vendored and 4 from the CI-only
-`.github/workflows/composed/composer.json`.
+commit, Composer only), 60 come from vendored libraries' `composer.json` files
+and 4 from the CI-only `.github/workflows/composed/composer.json`; the scan's
+notice counts 64 Composer dependencies without a locked version.
 
-**PHP the engine could not parse.** In a separate run with a rule that holds no
+**PHP the engine could not parse.** In a separate run on 1.3 (2026-11-12, not
+repeated on 1.6.0) with a rule that holds no
 fixed text, so that every file is parsed, the engine read 52,442 PHP files and
 both script copies (102 PHP files have a line over 100,000 characters and are
 not handed over) and partially parsed 17 PHP files (0.03 percent), with no error
@@ -266,66 +285,71 @@ that skips its first element (`[, $x] = ...`) and 1 a trailing comma in a
 grouped `use` (`use A\{B, C,};`). In the last 3, the fallback parser then also
 drops the file's `readonly` property declarations. Attributes (in 2,511 files),
 enums, `match`, first-class callables and `readonly` elsewhere (the word is in
-580 files) parse in every file handed over. The check run's own count (31 files
-the engine could not read) covers the files its rules opened, in every language.
+580 files) parse in every file handed over. The check run's own count (on 1.6.0, 40 files
+the engine could not read) covers the files its rules opened, in every language;
+the 10 files its notice names are TypeScript declaration files under
+`lib/bundles/design-system/js/components/`.
 
-The check run's notices, as printed: 40 minified files skipped, 1 file over 5 MB
-skipped, 64 Composer dependencies recorded without a version, 124 files with a
-line over 100,000 characters skipped, and the engine could not read 31 files.
-The notice naming unread PHP files is gone.
+The check run's notices, as printed: 40 bundled, minified or generated files
+skipped, 1 file over 5 MB skipped, 64 Composer dependencies with no locked
+version recorded without one, 118 files with a line over 100,000 characters
+skipped, and the engine could not read 40 files in full. The notice naming unread
+PHP files is gone.
 <!-- moodle:end -->
 
 <!-- nopcommerce:start -->
 ### nopCommerce, read with C#, Razor and the MSBuild manifests
 
-Measured 2026-11-14 over `nopSolutions/nopCommerce` at commit `aeb6862`
+Measured 2026-12-14 over `nopSolutions/nopCommerce` at commit `aeb6862`
 (its tree is at https://github.com/nopSolutions/nopCommerce/tree/aeb686282007ed774b362e3cdff34b7c233f8933
-and its license is NPL-4.0, AGPL-3.0 with an attribution term), with lexcode `v1.4` (branch
-build at commit `524e554`), against a reading of the same commit by an agent
-that had not seen the C# rules, checked row by row by a second reader who had
-not seen them either, kept unchanged. The reading includes 10 activities from
-code, marks 12 as absent and leaves 4 unsure. Every figure below is from one
-run, `lexcode scan` and `lexcode check --declaration` with that build, unless it
-names another: lexcode read 6,413 files and 391 extracted copies (script blocks
-of Razor views, and the C# of `@functions` blocks), in 1 minute 20 seconds
-(scan) and 1 minute 49 seconds (check), 0.9 GB at most, on a shared machine
-(load average about 35). The check reports 0 FAIL and 0 WARN.
+and its license is NPL-4.0, AGPL-3.0 with an attribution term), with lexcode 1.6.0
+(release branch build at commit `c8c6ef0`), against a reading of the same commit
+by an agent that had not seen the C# rules, checked row by row by a second reader
+who had not seen them either, kept unchanged except that its `ships_encryption`
+row was redrawn on 2026-11-15 (the reading now marks it absent, see "Absent
+rows"). The reading includes 9 activities from code, marks 13 as
+absent and leaves 4 unsure. Every figure below is from one run, `lexcode scan`
+and `lexcode check --declaration` with that build, unless it names another:
+lexcode read 6,413 files and 391 extracted copies (script blocks of Razor views,
+and the C# of `@functions` blocks), in 1 minute 26 seconds (scan) and 1 minute
+22 seconds (check), 0.89 GB at most, on a shared machine (load average about 31
+when the scan started). The check reports 1 FAIL, on an absent row (see "Absent
+rows"), and 0 WARN.
 
-**Score: 6 of 10 found at evidence strength, 2 signal only, 2 missed, counting
+**Score: 6 of 9 found at evidence strength, 2 signal only, 1 missed, counting
 `generates_content` as found through its family; with no family credit, 5 found,
-2 signal only and 3 missed. No evidence contradicts a row the reading marks
-absent. Of the 4 unsure rows, one drew a signal (`aggregates_content`) and three
-drew nothing, so none is found or missed.** Of the 6 found, 5 have evidence
-under the activity's own id: `processes_personal_data`, `automated_outreach`,
-`tracks_devices` and `distributes_software_product` on C# or MSBuild evidence,
-and `generates_text` on the DeepL package alone. The sixth, `generates_content`,
-has no evidence under its own id. It counts as found because the registry makes
+3 signal only and 1 missed. No evidence contradicts a row the reading marks
+absent except one: `ships_encryption` (see "Absent rows"). Of the 4 unsure rows,
+one drew a signal (`aggregates_content`) and three drew nothing, so none is found
+or missed.** Of the 6 found, 5 have evidence under the activity's own id:
+`processes_personal_data`, `automated_outreach`, `tracks_devices` and
+`distributes_software_product` on C# or MSBuild evidence, and `generates_text` on
+the DeepL package alone. The sixth, `generates_content`, has no evidence under its
+own id, only a signal. It counts as found because the registry makes
 `generates_text` a child of `generates_content`, so the check and the truth-set
 script read them as one family, and the DeepL package is the only evidence for
 either. That package sits on the translation path, which the reading calls the
 weaker case for `generates_text` and does not cite for `generates_content` at
 all. Read plainly, the built-in AI service (OpenAI, Gemini or DeepSeek writing
-product descriptions) was not seen. The 2 misses are `deploys_chatbot`, where
-nopCommerce inserts an operator-pasted embed code for a chatbot that runs on the
-vendor's servers, and `ships_encryption`, which rests on .NET's own
-`System.Security.Cryptography` classes, ASP.NET Core Data Protection
-configuration and the GoogleAuthenticator package, none of which a C# rule or
-the NuGet component map named at that commit (`cs-platform-encryption` now
-reads the `System.Security.Cryptography` ciphers). The 2 signals are `ships_consumer_interface` and
-`operates_social_platform`, the two activities whose rules are signal class by
-design. Recall is printed, never gated. Paths below are relative to the
-repository root.
+product descriptions) is seen only as signals on its three endpoint addresses
+(`ArtificialIntelligenceDefaults.cs:18`, `:27` and `:46`, new in 1.6.0), not as
+evidence. The miss is `deploys_chatbot`, where nopCommerce inserts an
+operator-pasted embed code for a chatbot that runs on the vendor's servers. The
+2 signal-only rows are `ships_consumer_interface` and `operates_social_platform`,
+the two activities whose rules are signal class by design. Against the 1.4 run
+the denominator fell from 10 to 9 because the reading no longer counts
+`ships_encryption`, and `tracks_devices` is now found on 15 matches where it
+was found on 2. Recall is printed, never gated. Paths below are relative to the repository root.
 
 | Activity | The reading | lexcode | Verdict |
 |---|---|---|---|
 | `processes_personal_data` | include: `src/Libraries/Nop.Core/Domain/Customers/Customer.cs:24`, `:29`, `:94`, `:214`, `src/Libraries/Nop.Core/Domain/Common/Address.cs:11`, `:21`, `:66`, `src/Libraries/Nop.Core/Domain/Orders/Order.cs:189`, `src/Libraries/Nop.Core/Domain/Logging/ActivityLog.cs:41`, `src/Presentation/Nop.Web/Controllers/CustomerController.cs:468` and `:1018`, `src/Plugins/Nop.Plugin.Widgets.FacebookPixel/Domain/ConversionsEventUserData.cs:29` | found, performs, 10 matches of `lexcode.personal.cs-schema-field`, among them `src/Libraries/Nop.Data/Mapping/Builders/Customers/CustomerBuilder.cs:26` (`Customer.Email`), `:37` (`Phone`), `:42` (`DateOfBirth`), `:44` (`LastIpAddress`) and `src/Libraries/Nop.Data/Mapping/Builders/Logging/ActivityLogBuilder.cs:23` (`IpAddress`); and enables 1, `pkg:nuget/Microsoft.AspNetCore.Authentication.Facebook@10.0.11` at `src/Plugins/Nop.Plugin.ExternalAuth.Facebook/Nop.Plugin.ExternalAuth.Facebook.csproj:61` | Found, on other code: the database column mappings for the same `Customer` and `ActivityLog` entities the reading cites. The entity files themselves, the sign-in pages and the Facebook Pixel payload are not matched |
 | `ships_consumer_interface` | include: `src/Presentation/Nop.Web/Controllers/HomeController.cs:9`, `CatalogController.cs:117` and `:364`, `ShoppingCartController.cs:593` and `:791`, `CheckoutController.cs:342`, `CustomerController.cs:1018`, and the views `Views/Home/Index.cshtml` and `Views/Checkout/OnePageCheckout.cshtml` | signal only, 3 matches; `lexcode.consumer.cs-signup-screen` at `src/Presentation/Nop.Web/Controllers/CustomerController.cs:1000` and `:1013`, and `lexcode.consumer.cs-signup-route` at `src/Presentation/Nop.Web/Infrastructure/RouteProvider.cs:45` | Signal only, by design: the sign-up rules are signal class. The two controller matches are the attribute lines of the two `Register` actions, the second five lines above the reading's `:1018`, and the route match is the one that serves `/register/`. The storefront controllers and views are not matched |
 | `automated_outreach` | include: `src/Libraries/Nop.Services/Messages/QueuedMessagesSendTask.cs:62`, `src/Libraries/Nop.Services/Reminders/ProcessAbandonedCartsTask.cs:48`, `ProcessPendingOrdersTask.cs:54`, `ProcessIncompleteRegistrationsTask.cs:56`, `src/Plugins/Nop.Plugin.Sms.Twilio/Services/TwilioService.cs:47`, `src/Plugins/Nop.Plugin.Sms.Twilio/Nop.Plugin.Sms.Twilio.csproj:49`, `src/Plugins/Nop.Plugin.Misc.Brevo/Services/BrevoManager.cs:1429` and `:1462`, 23 lines in all | found, performs 9 and enables 1; `lexcode.outreach.cs-send-in-loop` at `src/Libraries/Nop.Services/Messages/QueuedMessagesSendTask.cs:62`, `src/Libraries/Nop.Services/Reminders/ProcessAbandonedCartsTask.cs:135` and `ProcessPendingOrdersTask.cs:143`, `src/Libraries/Nop.Services/Catalog/BackInStockSubscriptionService.cs:155` and 4 more in `OrderProcessingService.cs`; `lexcode.outreach.cs-bulk-send` at `src/Plugins/Nop.Plugin.Misc.Brevo/Services/BrevoManager.cs:1462`; `pkg:nuget/Twilio@8.0.1` at `src/Plugins/Nop.Plugin.Sms.Twilio/Nop.Plugin.Sms.Twilio.csproj:49`; 1 signal, `lexcode.outreach.cs-sms-call-push-send` at `src/Plugins/Nop.Plugin.Sms.Twilio/Services/TwilioService.cs:47` | Found, on 4 of the reading's own lines (`QueuedMessagesSendTask.cs:62`, `BrevoManager.cs:1462`, the Twilio csproj `:49` and, as a signal, `TwilioService.cs:47`) and in 2 more of its files (the abandoned-cart and pending-order tasks). `ProcessIncompleteRegistrationsTask.cs`, the campaign service and the Omnisend plugin are not matched |
-| `tracks_devices` | include: `src/Plugins/Nop.Plugin.Widgets.GoogleAnalytics/GoogleAnalyticsPlugin.cs:98` and `:99`, `Components/WidgetsGoogleAnalyticsViewComponent.cs:123`, `GoogleAnalyticsDefaults.cs:21`, `src/Plugins/Nop.Plugin.Widgets.FacebookPixel/Services/FacebookPixelService.cs:248`, `:294`, `:1073`, `FacebookConversionsHttpClient.cs:51`, `src/Plugins/Nop.Plugin.Misc.Brevo/BrevoPlugin.cs:103` and `:108`, `src/Plugins/Nop.Plugin.Misc.Omnisend/OmnisendPlugin.cs:94` and `:97`, 18 lines in all | found, performs, 2 matches; `lexcode.tracking.cs-analytics-calls` at `src/Plugins/Nop.Plugin.Widgets.GoogleAnalytics/GoogleAnalyticsDefaults.cs:21` (the Measurement Protocol endpoint) and `:26` (its debug twin) | Found, on a line the reading cites (`:21`). The tracking scripts of Google Analytics, Facebook Pixel, Brevo and Omnisend are C# string literals handed to the page by a view component or the plugin's install code, and none is matched; the only matches are the server-side endpoint constants |
+| `tracks_devices` | include: `src/Plugins/Nop.Plugin.Widgets.GoogleAnalytics/GoogleAnalyticsPlugin.cs:98` and `:99`, `Components/WidgetsGoogleAnalyticsViewComponent.cs:123`, `GoogleAnalyticsDefaults.cs:21`, `src/Plugins/Nop.Plugin.Widgets.FacebookPixel/Services/FacebookPixelService.cs:248`, `:294`, `:1073`, `FacebookConversionsHttpClient.cs:51`, `src/Plugins/Nop.Plugin.Misc.Brevo/BrevoPlugin.cs:103` and `:108`, `src/Plugins/Nop.Plugin.Misc.Omnisend/OmnisendPlugin.cs:94` and `:97`, 18 lines in all | found, performs, 15 matches; 13 of `lexcode.tracking.cs-tracking-script`: `src/Plugins/Nop.Plugin.Widgets.GoogleAnalytics/GoogleAnalyticsPlugin.cs:99` and `:105` and `Components/WidgetsGoogleAnalyticsViewComponent.cs:123`, `src/Plugins/Nop.Plugin.Widgets.FacebookPixel/Services/FacebookPixelService.cs:248`, `:294`, `:310` and `:1073`, `src/Plugins/Nop.Plugin.Misc.Brevo/BrevoPlugin.cs:108`, and 5 in `src/Plugins/Nop.Plugin.Misc.Omnisend/OmnisendPlugin.cs` (`:95`, `:96`, `:97`, `:103`, `:115`); and 2 of `lexcode.tracking.cs-analytics-calls` at `src/Plugins/Nop.Plugin.Widgets.GoogleAnalytics/GoogleAnalyticsDefaults.cs:21` (the Measurement Protocol endpoint) and `:26` (its debug twin) | Found, on 8 lines the reading cites (`GoogleAnalyticsPlugin.cs:99`, `WidgetsGoogleAnalyticsViewComponent.cs:123`, `GoogleAnalyticsDefaults.cs:21`, `FacebookPixelService.cs:248`, `:294` and `:1073`, `BrevoPlugin.cs:108` and `OmnisendPlugin.cs:97`). Before 1.6.0 only the 2 endpoint constants were matched; the tracking scripts, which are C# string literals handed to the page by a view component or the plugin's install code, are now read by the `cs-tracking-script` rule. `FacebookConversionsHttpClient.cs:51` is not matched |
 | `deploys_chatbot` | include: `src/Plugins/Nop.Plugin.Widgets.Jotform/JotformPlugin.cs:52`, `:94`, `:96`, `Components/WidgetJotformViewComponent.cs:9` and `:41` | missed (searched, not found; 7 rules tried) | Missed. The plugin registers a widget zone and returns the operator's pasted embed code as `new HtmlString(_jotformSettings.EmbedCode)` (`WidgetJotformViewComponent.cs:41`). There is no model SDK, conversation service or turn history in nopCommerce's code for a rule to name; the chatbot runs on Jotform's servers. The reading itself calls this row a close call |
-| `generates_content` | include: `src/Libraries/Nop.Services/ArtificialIntelligence/ArtificialIntelligenceDefaults.cs:13`, `:18`, `:27`, `:46`, `ArtificialIntelligenceHttpClient.cs:64`, `ArtificialIntelligenceService.cs:302`, `src/Presentation/Nop.Web/Areas/Admin/Controllers/ProductController.cs:1628`, `ArtificialIntelligenceController.cs:73` | no evidence under its own id; counted as found through the family, on `pkg:nuget/DeepL.net@1.22.1` at `src/Presentation/Nop.Web.Framework/Nop.Web.Framework.csproj:15` (see `generates_text`) | Found by family only, and not on the reading's lines. The reading rests this row on the built-in OpenAI, Gemini and DeepSeek service, which lexcode did not see: it builds a request in a helper object and sends it with `_httpClient.SendAsync(request)`, the endpoint a string property on a static class (`ArtificialIntelligenceDefaults.cs:18`, `:27`, `:46`). The C# rules name SDK classes and chat-completion calls, and none reads a hosted model's address |
-| `generates_text` | include: `src/Libraries/Nop.Services/ArtificialIntelligence/ArtificialIntelligenceDefaults.cs:58`, `:63`, `:68`, `:73`, `ArtificialIntelligenceHttpClient.cs:64`, `ArtificialIntelligenceService.cs:302` and `:364`, `src/Presentation/Nop.Web.Framework/Factories/TranslationModelFactory.cs:131`, `Nop.Web.Framework.csproj:15` and `:18` | found, enables 1; `pkg:nuget/DeepL.net@1.22.1` at `src/Presentation/Nop.Web.Framework/Nop.Web.Framework.csproj:15` | Found by dependency, on a line the reading cites, and on the path the reading calls the weaker case (the admin translate button). The language-model path the reading rests the row on is missed, for the reason given under `generates_content` |
-| `ships_encryption` | include: `src/Libraries/Nop.Services/Security/EncryptionService.cs:73`, `:110`, `:121`, `:141`, `src/Libraries/Nop.Services/Customers/CustomerRegistrationService.cs:115` and `:320`, `NopCustomerServiceDefaults.cs:23`, `src/Presentation/Nop.Web.Framework/Infrastructure/Extensions/ServiceCollectionExtensions.cs:263`, `src/Plugins/Nop.Plugin.MultiFactorAuth.GoogleAuthenticator/Services/GoogleAuthenticatorService.cs:181` and `:195`, and its csproj `:52` | missed (searched, not found; 21 rules tried) | Missed. `EncryptionService.cs:73` calls `Aes.Create()` or `TripleDES.Create()` from .NET's own `System.Security.Cryptography`, which the C# rules of that commit left to the framework; they named bundled libraries (Bouncy Castle, NSec, libsodium, PgpCore, JOSE). Since then `cs-platform-encryption` reads the algorithm's encryptor, and an encryption that holds only passwords or other sign-in data is not `ships_encryption`. Data protection is configured with `services.AddDataProtection().PersistKeysToFileSystem(...)` (`ServiceCollectionExtensions.cs:263`), while the data-protection rule reads `CreateProtector(...)` and `DataProtectionProvider.Create(...)`. The `GoogleAuthenticator` package (`csproj:52`) has no entry in the NuGet component map |
+| `generates_content` | include: `src/Libraries/Nop.Services/ArtificialIntelligence/ArtificialIntelligenceDefaults.cs:13`, `:18`, `:27`, `:46`, `ArtificialIntelligenceHttpClient.cs:64`, `ArtificialIntelligenceService.cs:302`, `src/Presentation/Nop.Web/Areas/Admin/Controllers/ProductController.cs:1628`, `ArtificialIntelligenceController.cs:73` | no evidence under its own id; signal only, 1 match, `lexcode.generate.cs-genai-model-address` at `src/Libraries/Nop.Services/ArtificialIntelligence/ArtificialIntelligenceDefaults.cs:27`; counted as found through the family, on `pkg:nuget/DeepL.net@1.22.1` at `src/Presentation/Nop.Web.Framework/Nop.Web.Framework.csproj:15` (see `generates_text`) | Found by family only, and not on the reading's lines. The reading rests this row on the built-in OpenAI, Gemini and DeepSeek service, which lexcode sees only as a signal: the signal is on a line the reading cites (`ArtificialIntelligenceDefaults.cs:27`, a hosted model's address, new in 1.6.0). The service builds a request in a helper object and sends it with `_httpClient.SendAsync(request)`, the endpoint a string property on a static class, so no SDK class, chat-completion call or literal endpoint at the call is there for an evidence rule to name |
+| `generates_text` | include: `src/Libraries/Nop.Services/ArtificialIntelligence/ArtificialIntelligenceDefaults.cs:58`, `:63`, `:68`, `:73`, `ArtificialIntelligenceHttpClient.cs:64`, `ArtificialIntelligenceService.cs:302` and `:364`, `src/Presentation/Nop.Web.Framework/Factories/TranslationModelFactory.cs:131`, `Nop.Web.Framework.csproj:15` and `:18` | found, enables 1; `pkg:nuget/DeepL.net@1.22.1` at `src/Presentation/Nop.Web.Framework/Nop.Web.Framework.csproj:15`; 2 signals, `lexcode.text.cs-chat-model-address` at `src/Libraries/Nop.Services/ArtificialIntelligence/ArtificialIntelligenceDefaults.cs:18` and `:46` | Found by dependency, on a line the reading cites, and on the path the reading calls the weaker case (the admin translate button). The language-model path the reading rests the row on is seen only as the 2 signals, new in 1.6.0, on the chat model addresses (lines the reading cites under `generates_content`, not under this row); the reason it is not evidence is given under `generates_content` |
 | `distributes_software_product` | include: `LICENSE.md:1`, `README.md:1` and `:56`, `Dockerfile:1`, `src/Presentation/Nop.Web/Nop.Web.csproj:7`, `src/Libraries/Nop.Core/NopVersion.cs:11` | found, performs, 5 matches of `lexcode.distribute.msbuild-nuget-package`, all on the `<PackageLicenseUrl>` line: `src/Libraries/Nop.Core/Nop.Core.csproj:9`, `src/Libraries/Nop.Data/Nop.Data.csproj:9`, `src/Libraries/Nop.Services/Nop.Services.csproj:9`, `src/Presentation/Nop.Web.Framework/Nop.Web.Framework.csproj:9` and `src/Presentation/Nop.Web/Nop.Web.csproj:9` | Found, in a file the reading cites (`Nop.Web.csproj`, two lines below its version at `:7`). The matches are the NuGet package metadata of 5 projects, not the Dockerfile, the license or the version constant |
 | `operates_social_platform` | include: `src/Plugins/Nop.Plugin.Misc.Forums/Domain/ForumTopic.cs:8`, `ForumPost.cs:8`, `Public/Controllers/BoardsController.cs:425` and `:726`, `Services/ForumInstallService.cs:74`, `src/Libraries/Nop.Core/Domain/Catalog/ProductReview.cs:36`, `src/Presentation/Nop.Web/Controllers/ProductController.cs:309`, `BlogController.cs:174`, `ProfileController.cs:29`, `src/Libraries/Nop.Core/Domain/Customers/CustomerSettings.cs:148`, 12 lines in all | signal only, 2 matches; `lexcode.social.cs-post-model` at `src/Plugins/Nop.Plugin.Misc.Forums/Domain/ForumPost.cs:43` and `lexcode.social.cs-direct-message` at `src/Libraries/Nop.Core/Domain/Customers/PrivateMessage.cs:21` | Signal only, by design: the social rules are signal class. One match is in a file the reading cites (`ForumPost.cs`), on its vote-count property; the other is the customer-to-customer private message, which the reading discusses under `records_text_chat` and does not cite for this row. Reviews, blog and news comments and profile pages are not matched |
 
@@ -337,18 +361,33 @@ for `crawls_web`, `records_text_chat` or `relies_on_digital_identity`. For
 in the method that fetches the vendor news feed the reading discusses at
 `NopHttpClient.cs:161`.
 
-**Absent rows.** The reading marks 12 activities absent: `trains_models`,
+**Absent rows.** The reading marks 13 activities absent: `trains_models`,
 `generates_images`, `generates_video`, `generates_audio`, `processes_voice`,
 `processes_biometrics`, `records_calls`, `collects_e_signatures`,
-`ships_mobile_app`, `operates_app_store`, `statutory_requests` and
-`publishes_adult_content`. lexcode reported no evidence and no signal for any of
-them, so the check has 0 FAIL.
+`ships_mobile_app`, `ships_encryption`, `operates_app_store`,
+`statutory_requests` and `publishes_adult_content`. lexcode reported no evidence
+and no signal for 12 of them. For `ships_encryption` it reported 2 evidence rows,
+`lexcode.crypto.cs-platform-encryption` at
+`src/Libraries/Nop.Services/Security/EncryptionService.cs:39` and `:58` (the
+`provider.CreateEncryptor()` and `provider.CreateDecryptor()` calls of the
+service's text cipher), so the check has 1 FAIL, and it is a false one until a
+reader says the key was wrong. The reading rates the row absent on what the code
+does with that cipher: the service is called only to encrypt customer passwords in
+the optional encrypted password format (`CustomerRegistrationService.cs:112`,
+`:317` and `:422`, `SettingController.cs:1792`), Data Protection keys protect
+cookies and tokens, and the GoogleAuthenticator plugin checks one-time codes, all
+of it authentication and none of it the confidentiality of data. It adds that the
+call is borderline, because the service is a general text cipher that a plugin
+could use, though nothing in the repository does. The rule reads the platform
+cipher at the call and cannot follow what the caller passes in, so it speaks
+where the reading, by the activity's own wording, does not. In the 1.4 run lexcode
+read nothing in this service, and the row was a miss under the older key.
 
 **Client libraries (known gap).** lexcode reads files under
 `wwwroot/lib/` as the app's own JavaScript in this phase. nopCommerce's
 `src/Presentation/Nop.Web/wwwroot/lib/` holds adminLTE and summernote, with 2
 JavaScript files; `wwwroot/lib_npm/` holds 426 JavaScript files, 263 of them not
-minified or bundled. Of the record's 36 rows (29 evidence rows and 7 signal
+minified or bundled. Of the record's 54 rows (44 evidence rows and 10 signal
 rows), 0 lie under `wwwroot/lib/` and 0 under `wwwroot/lib_npm/`, so the count is
 0 for every activity and no row rests on vendored code. The reading found the
 same: no row rests on a client library.
@@ -361,35 +400,34 @@ or `*.g.i.cs`), 1 file over 5 MB skipped, and the engine could not read 14 files
 <!-- wikipedia-ios:start -->
 ### Wikipedia for iOS, read with Swift, the Xcode project and the Info.plist files
 
-Measured 2026-11-15 over `wikimedia/wikipedia-ios` at commit `0919f3e`
+Measured 2026-12-14 over `wikimedia/wikipedia-ios` at commit `0919f3e`
 (its tree is at https://github.com/wikimedia/wikipedia-ios/tree/0919f3eafd0b47492b5dac93b818a90b126ae8aa
-and its license is MIT), with lexcode `v1.5` (branch build at commit
-`cf76768`), against a reading of the same commit by an agent that had not seen
+and its license is MIT), with lexcode 1.6.0 (release branch build at commit
+`c8c6ef0`), against a reading of the same commit by an agent that had not seen
 the Swift rules, checked row by row by a second reader who had not seen them
 either, kept unchanged. The reading includes 6 activities from code, marks 20
 as absent and leaves none unsure. Every figure below is from one run, `lexcode
 scan` and `lexcode check --declaration` with that build: lexcode read 4,208
-files and 2 extracted copies, in 13 seconds (scan) and 13 seconds (check), 0.46
-GB at most, on a shared machine (load average about 5 when the scan started).
+files and 2 extracted copies, in 18 seconds (scan) and 15 seconds (check), 0.47
+GB at most, on a shared machine (load average about 18 when the scan started).
 The check reports 0 FAIL and 0 WARN.
 
-**Score: 2 of 6 found at evidence strength, 3 signal only, 1 missed. Family
+**Score: 3 of 6 found at evidence strength, 3 signal only, 0 missed. Family
 credit changes nothing: none of the 6 rows has a parent or a child in the
 registry, so the figures are the same with and without it. No evidence
 lands on a row the reading marks absent, and one signal does (see "Absent
-rows").** The 2 found are `processes_personal_data`, on the location manager and
-the donation form's contact fields only, and `ships_mobile_app`, on the Xcode
-application targets, the Info.plist files and the fastlane upload steps. The 3
-signals are `ships_consumer_interface`, `distributes_software_product` and
-`operates_social_platform`. The miss is `tracks_devices`: the app mints its own
-install ID and sends it with every request and event, and no rule reads an ID
-the app made for itself. Recall is printed, never gated. Paths below are
-relative to the repository root.
+rows").** The 3 found are `processes_personal_data`, on the location manager and
+the donation form's contact fields only, `ships_mobile_app`, on the Xcode
+application targets, the Info.plist files and the fastlane upload steps, and
+`tracks_devices`, on the install ID the app sends in a request header (found in
+1.6.0; it was the one miss before). The 3 signals are `ships_consumer_interface`,
+`distributes_software_product` and `operates_social_platform`. Recall is
+printed, never gated. Paths below are relative to the repository root.
 
 | Activity | The reading | lexcode | Verdict |
 |---|---|---|---|
-| `processes_personal_data` | include: sign-in and account creation (`Wikipedia/Code/WMFAccountLoginLogoutFetcher.swift:94` to `:96`, `WMFAccountCreator.swift:162` and `:174`), the Keychain (`WMFKeychainCredentials.swift:132`), the Apple Pay donation payload (`WMFData/Sources/WMFData/Data Controllers/Donor Experience/WMFDonateDataController.swift:204` to `:241`), location (`WMF Framework/LocationManager.swift:78` and `:139`, `Wikipedia/Wikipedia-Info.plist:78` and `:82`), the geosearch call, Core Data page views and talk page posts, 24 lines in all | found, performs, 3 matches; `lexcode.personal.swift-device-location` at `WMF Framework/LocationManager.swift:78` (`startUpdatingLocation()`), and `lexcode.personal.swift-payment-contact` at `WMFComponents/Sources/WMFComponents/Components/Donate Form/WMFDonateViewModel.swift:389` and `:390` (the billing name and postal address, and the email address, the form asks Apple Pay for); 14 further signal rows, among them `Wikipedia/Wikipedia-Info.plist:78` and `:82` | Found, on one line the reading cites (`LocationManager.swift:78`) and on the donation flow in the view model that builds the request the reading follows to the data controller. The 2 plist lines are signals, not evidence. Sign-in, account creation, the Keychain write, the geosearch coordinates, the Core Data history and the talk page posts are not matched |
-| `tracks_devices` | include: the install ID minted with `UUID().uuidString` (`Wikipedia/Code/WMFAppViewController+Extensions.swift:849` and `:850`, `NSUserDefaults+WMFExtensions.swift:92`), sent as the `X-WMF-UUID` header (`WMFData/Sources/WMFData/Service/WMFBasicService.swift:328`) and inside every analytics event (`WMF Framework/Event Platform/EventPlatformClient.swift:799`, `:944`, `:952`, `UserSession.swift:22`), the events endpoint (`EventPlatformClient.swift:193`), the Test Kitchen adapter and the hCaptcha package (`Wikipedia.xcodeproj/project.pbxproj:15742`), 20 lines in all | missed (searched, not found; 44 rules tried) | Missed, with every cited file read by the engine. The nearest rule, `swift-device-id-sent`, follows `identifierForVendor` into a request, and this app never reads it: the ID is a random UUID the app made, saved in its own store. No rule reads a self-made install ID. The scan's component list is empty, and the Swift package map leaves hCaptcha out on purpose, because its description names no activity |
+| `processes_personal_data` | include: sign-in and account creation (`Wikipedia/Code/WMFAccountLoginLogoutFetcher.swift:94` to `:96`, `WMFAccountCreator.swift:162` and `:174`), the Keychain (`WMFKeychainCredentials.swift:132`), the Apple Pay donation payload (`WMFData/Sources/WMFData/Data Controllers/Donor Experience/WMFDonateDataController.swift:204` to `:241`), location (`WMF Framework/LocationManager.swift:78` and `:139`, `Wikipedia/Wikipedia-Info.plist:78` and `:82`), the geosearch call, Core Data page views and talk page posts, 24 lines in all | found, performs, 3 matches; `lexcode.personal.swift-device-location` at `WMF Framework/LocationManager.swift:78` (`startUpdatingLocation()`), and `lexcode.personal.swift-payment-contact` at `WMFComponents/Sources/WMFComponents/Components/Donate Form/WMFDonateViewModel.swift:389` and `:390` (the billing name and postal address, and the email address, the form asks Apple Pay for); 14 further signal rows: 12 of `lexcode.personal.ios-plist-personal-data`, among them `Wikipedia/Wikipedia-Info.plist:78`, `:80` and `:82`, and 2 of `lexcode.personal.entitlements-sign-in` (`Wikipedia/Wikipedia.entitlements:10` and `ContinueReadingWidget/ContinueReadingWidget.entitlements:7`, the `webcredentials` associated-domains entry, new in 1.6.0) | Found, on one line the reading cites (`LocationManager.swift:78`) and on the donation flow in the view model that builds the request the reading follows to the data controller. The plist lines are signals, not evidence, and so are the 2 entitlements lines: the reading cites `Wikipedia.entitlements:10` too, but under its absent `relies_on_digital_identity` row, where it calls the entry password autofill for the same account. Sign-in, account creation, the Keychain write, the geosearch coordinates, the Core Data history and the talk page posts are not matched |
+| `tracks_devices` | include: the install ID minted with `UUID().uuidString` (`Wikipedia/Code/WMFAppViewController+Extensions.swift:849` and `:850`, `NSUserDefaults+WMFExtensions.swift:92`), sent as the `X-WMF-UUID` header (`WMFData/Sources/WMFData/Service/WMFBasicService.swift:328`) and inside every analytics event (`WMF Framework/Event Platform/EventPlatformClient.swift:799`, `:944`, `:952`, `UserSession.swift:22`), the events endpoint (`EventPlatformClient.swift:193`), the Test Kitchen adapter and the hCaptcha package (`Wikipedia.xcodeproj/project.pbxproj:15742`), 20 lines in all | found, performs, 2 matches; `lexcode.tracking.swift-install-id-sent` at `WMFData/Sources/WMFData/Service/WMFBasicService.swift:329` and `Wikipedia/Code/Session.swift:287` (each a request header named `X-WMF-UUID`) | Found, new in 1.6.0 (it was missed before), on a line the reading cites (`WMFBasicService.swift:329`, the `setValue(appInstallID, forHTTPHeaderField: "X-WMF-UUID")` call one line below the reading's `:328`) and on the second send of the same header in a file the reading does not cite (`Session.swift:287`; the reading cites `WMF Framework/UserSession.swift`). The rule reads the header by its name, because the ID is minted in one file and sent from another and taint does not cross a file; `X-WMF-UUID` is one of the two vendor names it reads. The mint, the analytics events and the events endpoint are not matched |
 | `ships_consumer_interface` | include: `Wikipedia/Code/AppDelegate.swift:18`, `SceneDelegate.swift:7`, `WMFAppViewController.swift:49`, `ExploreViewController.swift:9`, `ArticleViewController.swift:11`, `SearchViewController.swift:11`, `HomeViewController.swift:12`, `WMFLoginViewController.swift:9`, `WMFComponents/Sources/WMFComponents/Components/Home/WMFHomeView.swift:4` and `Wikipedia/Wikipedia-Info.plist:130` | signal only, 2 matches; `lexcode.consumer.swift-app-window` at `Wikipedia/Code/SceneDelegate.swift:7` and `lexcode.consumer.swift-signup-screen` at `Wikipedia/Code/WMFAccountCreationViewController.swift:10` | Signal only, by design: the consumer-interface rules are signal class. One match is on a line the reading cites (`SceneDelegate.swift:7`); the other is the account-creation screen, which the reading names only in prose. The Explore, Article and Home view controllers, 3 of the reading's lines, are among the files the engine could not read (see "Files the engine could not read"); the other cited screens were read and drew no match |
 | `ships_mobile_app` | include: the application target and bundle identifier (`Wikipedia.xcodeproj/project.pbxproj:8158` and `:11884`), `Wikipedia/Wikipedia-Info.plist:74`, the TestFlight and App Store lanes (`fastlane/Fastfile:77` and `:302`), `.github/workflows/v2_submit_appstore.yml:1`, `README.md:2` and the extension targets (`project.pbxproj:8048` and `:8197`) | found, performs, 15 matches; `lexcode.mobile.xcode-ios-application` at `Wikipedia.xcodeproj/project.pbxproj:8158`, `:8259` and `:8287`; `lexcode.mobile.ios-info-plist` at `Wikipedia/Wikipedia-Info.plist:38`, `Wikipedia/Alpha-Info.plist:38`, `Wikipedia/Experimental-Info.plist:38` and `Wikipedia/Local-Info.plist:18`; `lexcode.mobile.swift-uikit-app-delegate` at `Wikipedia/Code/AppDelegate.swift:17`; and 7 of `lexcode.mobile.rb-fastlane-store-upload` in `fastlane/Fastfile` (`:77`, `:107`, `:236`, `:277`, `:302`, `:384`, `:421`) | Found, on 3 lines the reading cites (`project.pbxproj:8158`, `Fastfile:77` and `:302`) and in 1 more of its files (`Wikipedia-Info.plist`, where the match is the bundle identifier 36 lines above the reading's `:74`). `project.pbxproj:8259` and `:8287` are 2 further application targets, and the other Fastfile lanes and `AppDelegate.swift:17` (`@main`) are extra evidence. The reading's `:11884`, the extension targets and the workflow file are not matched |
 | `distributes_software_product` | include: `LICENSE.txt:1`, `README.md:1`, `:2` and `:7`, the `Package.swift` of `WMFData`, `WMFComponents` and `WMFTestKitchen` (`:1` each), `Wikipedia/Wikipedia-Info.plist:64` | signal only, 7 matches; `lexcode.distribute.swift-package-product` at `WMFComponents/Package.swift:11`, `WMFData/Package.swift:11`, `:14` and `:16`, `WMFLocalizations/Package.swift:12` and `:15`, `WMFTestKitchen/Package.swift:11` (each a `.library(` product) | Signal only, in 3 files the reading cites, each match 10 or more lines below the reading's `:1`. The reading calls these four local packages the app's own libraries, consumed by the app targets and not published for others, so a signal is the strength the rule gives them. The MIT license, the README and `CFBundleVersion` are not matched |
@@ -415,42 +453,56 @@ side looks wrong. The rule reads every Info.plist in the tree and cannot tell
 which configuration ships to the public, which is why it speaks at signal
 strength, and the reading had already weighed the same line.
 
-**Files the engine could not read (known gap).** 18 files, 17 Swift and 1
-JavaScript (`Wikipedia/Code/Properties.js`). The Swift causes are grammar gaps in
-the engine's parser: `#unavailable(...)`, `await` inside an `if let` or `guard
-let` condition, `@objc(selector:)` accessors and `nonisolated(unsafe)`, and one
-file with a raw string (`#"..."#`) that the engine's Swift scanner misreads, a
-known engine fault. Three of the reading's cited lines lie in unread files, all
-under `ships_consumer_interface` (`ExploreViewController.swift`,
-`ArticleViewController.swift` and `HomeViewController.swift`, each unread for
-`#unavailable`). Their evidence, if any, is missing from the record, so that row's
-signal may undercount. No other row cites an unread file.
+**Files the engine could not read (known gap).** 18 files, the same count as in
+the 1.5.0 run. The notice names 10 and says "8 more": 3 Core Data property files
+under `WMF Framework/`, 6 data controllers under `WMFData/Sources/WMFData/Data
+Controllers/` (article tabs, games, growth tasks, home and two Year in Review
+slides) and `Wikipedia/Code/ArticleViewController.swift`. The 1.5.0 run
+counted 17 Swift files and 1 JavaScript file (`Wikipedia/Code/Properties.js`),
+and put the causes in grammar gaps of the engine's Swift parser:
+`#unavailable(...)`, `await` inside an `if let` or `guard let` condition,
+`@objc(selector:)` accessors and `nonisolated(unsafe)`, and one file with a raw
+string (`#"..."#`) that the engine's Swift scanner misreads, a known engine
+fault. This run did not repeat that breakdown, and the 8 unnamed files were not
+looked up, so the causes are the 1.5.0 run's. Of the reading's cited lines, 3
+under `ships_consumer_interface` lay in unread files in that run
+(`ExploreViewController.swift`, `ArticleViewController.swift` and
+`HomeViewController.swift`); this run confirms only `ArticleViewController.swift`
+as still unread. Their evidence, if any, is missing from the record, so that
+row's signal may undercount. Of the 10 files the notice names, no other row
+cites one in its included lines (2 appear only in the prose of absent rows); the
+8 unnamed files were not checked.
 
-**Vendored code.** lexcode reads the three libraries under `Wikipedia/Third Party Code/`, which the reading puts out of scope, as the app's own Swift in this phase. Of the record's 45 rows (18 evidence rows and 27 signal rows), 0 lie under that directory, so no row rests on vendored code.
+**Vendored code.** lexcode reads the three libraries under `Wikipedia/Third Party Code/`, which the reading puts out of scope, as the app's own Swift in this phase. Of the record's 47 rows (20 evidence rows and 27 signal rows), 0 lie under that directory, so no row rests on vendored code.
 
 The scan's notices, as printed: skipped 4 symbolic links, 155 C and C++ files and
 125 Objective-C files not read because lexcode has no rules for those languages
-(the reading names no row that rests on Objective-C alone), and the engine could
-not read 18 files.
+(the reading names no row that rests on Objective-C alone), skipped 2 files with
+a line over 100,000 characters, and the engine could not read 18 files. The scan
+also reports 18 declaration files, 4 of them not read by lexcode: the four
+`.claude/skills/*/SKILL.md` agent-skill files.
 
-**Re-run for the 1.5.0 release, 2026-11-16.** The release build gives the same
-record, row for row, with the same notices and the same 0 FAIL. The scan took 15
-seconds and 0.43 GB at most, under a load average of about 24.
+**Compared with the 1.5.0 release run, 2026-11-16.** One row changed:
+`tracks_devices` went from missed to found (2 evidence rows, so the record has 47
+rows where it had 45). The other rows and the 0 FAIL are unchanged, and the
+check's notices differ only by the 2 skipped long-line files and the declaration
+files line. The rules for Info.plist files and entitlements added in 1.6.0 draw
+signals only and move no score.
 <!-- wikipedia-ios:end -->
 
 <!-- lemmy:start -->
 ### Lemmy, read with Rust and the Cargo manifests
 
-Measured 2026-11-15 over `LemmyNet/lemmy` at commit `60d1cc3`
+Measured 2026-12-14 over `LemmyNet/lemmy` at commit `60d1cc3`
 (its tree is at https://github.com/LemmyNet/lemmy/tree/60d1cc36a8d4ebea065d7f5df9294932497a79e4
-and its license is AGPL-3.0), with lexcode `v1.5` (branch build at commit
-`cf76768`), against a reading of the same commit by an agent that had not seen
+and its license is AGPL-3.0), with lexcode 1.6.0 (release branch build at
+commit `c8c6ef0`), against a reading of the same commit by an agent that had not seen
 the Rust rules, checked row by row by a second reader who had not seen them
 either, kept unchanged. The reading includes 7 activities from code, marks 16
 as absent and leaves 3 unsure. Every figure below is from one run, `lexcode
 scan` and `lexcode check --declaration` with that build: lexcode read 1,479
-files (and skipped 101 development dependencies), in 11 seconds (scan) and 11
-seconds (check), 0.86 GB at most, on a shared machine (load average about 19
+files (and skipped 101 development dependencies), in 14 seconds (scan) and 13
+seconds (check), 0.83 GB at most, on a shared machine (load average about 19
 when the scan started). The check reports 0 FAIL and 0 WARN.
 
 **Score: 6 of 7 found at evidence strength, 1 signal only, 0 missed. Family
@@ -462,7 +514,8 @@ or missed.** Of the 6 found, 5 have evidence on lines or in files the reading
 cites. The sixth, `distributes_software_product`, is found on 3 member crates'
 manifests that the reading does not cite, so it counts as found by a different
 route than the reading's, and the server binary, the Dockerfile and the release
-script it rests on are not matched. The signal-only row is
+script it rests on are not matched (the 1.6.0 Woodpecker rule adds 2 signals
+on the CI file, see the row). The signal-only row is
 `operates_social_platform`, an activity whose rules are signal class by design.
 Recall is printed, never gated. Paths below are relative to the repository root.
 
@@ -473,7 +526,7 @@ Recall is printed, never gated. Paths below are relative to the repository root.
 | `aggregates_content` | include: `crates/api/api_utils/src/request.rs:72`, `:247`, `:265`, `:477`, `crates/db_schema/src/source/post.rs:48`, `:50`, `:52`, `crates/api/api/src/post/get_link_metadata.rs:9`, `crates/routes/src/images/download.rs:59` and the migration `migrations/2026-03-03-211442-0000_move_config_pictrs_to_db/up.sql:9` | found, performs, 2 matches; `lexcode.aggregate.rs-link-preview` at `crates/api/api_utils/src/request.rs:269` and `:278` (`HTML::from_string(...)`) | Found, in a file the reading cites and in the function it cites, 4 lines below its `:265`: the parse of the fetched page for title, description and image. The stored embed fields, the thumbnail keeping and the metadata endpoint are not matched |
 | `automated_outreach` | include: `crates/email/src/send.rs:19`, `:32`, `:62`, `crates/email/Cargo.toml:33`, `crates/email/src/notifications.rs:38`, `crates/api/api_utils/src/notify.rs:118`, `:312`, `:361`, `crates/email/src/account.rs:16` and `:40`, `crates/email/src/admin.rs:7` and `:32`, `crates/utils/src/settings/structs.rs:22` | found, performs 2 and enables 1; `lexcode.outreach.rs-send-in-loop` at `crates/api/api_utils/src/notify.rs:118` and `:361`; `pkg:cargo/lettre@0.11.23` at `crates/email/Cargo.toml:33` | Found, on 3 lines the reading cites. The mail itself (`send.rs`, `notifications.rs`, `account.rs`, `admin.rs`) is not matched, and the reading marks the row as needing configuration |
 | `ships_encryption` | include: `Cargo.toml:189` (bcrypt), `crates/db_schema/src/impls/local_user.rs:41` and `:87`, the HS256 token (`crates/api/api_utils/Cargo.toml:84`, `crates/api/api_utils/src/claims.rs:53`), TOTP (`crates/api/api_utils/Cargo.toml:59`, `crates/api/api_utils/src/utils.rs:241`), the RSA key pairs (`crates/api/api_crud/src/user/create.rs:539`, `community/create.rs:103`, `crates/routes/src/utils/setup_local_site.rs:59`, `Cargo.toml:154`) and rustls with ring (`Cargo.toml:217`, `crates/diesel_utils/src/connection.rs:179`), 13 lines in all | found, performs, 2 matches; `lexcode.crypto.rs-bundled-tls` at `crates/api/api_utils/src/request.rs:42` (`rustls::crypto::ring::default_provider().install_default()`) and `crates/diesel_utils/src/connection.rs:181` (`ClientConfig::builder()`) | Found, on the rustls and ring part of the reading and 2 lines below its `connection.rs:179`. The bcrypt calls, among them the reading's `impls/local_user.rs:41` and `:87`, draw nothing here: password hashing keeps no data confidential, so lexcode does not read it as shipping encryption (it is evidence under `processes_personal_data`). The token signing (`claims.rs:53` was read) and the key pair at `community/create.rs:103` drew no match, and the TOTP code and 2 of the key pair lines lie in unread files (`utils.rs`, `user/create.rs`, `setup_local_site.rs`) |
-| `distributes_software_product` | include: `LICENSE:1`, `README.md:81`, `Cargo.toml:5`, `crates/server/Cargo.toml:2`, `crates/server/src/main.rs:8`, `docker/Dockerfile:46` and `:58`, `docker/docker-compose.yml:25` and `scripts/release.bash:1` | found, performs, 3 matches; `lexcode.distribute.cargo-published` at the `[package]` header, line 1, of `crates/db_views/notification_sql/Cargo.toml`, `crates/db_views/report_combined/Cargo.toml` and `crates/db_views/report_combined_sql/Cargo.toml`; 29 further signals of `lexcode.distribute.cargo-package` in other member crates | Found by a different route, on no line or file the reading cites. The 3 matches are member crates that set `publish = true`, which says a crate is made available to others; the reading rests the row on the server that people install and run themselves, and the binary, Dockerfile, compose file and release script are not matched. The root manifest the reading cites at `Cargo.toml:5` is not matched either |
+| `distributes_software_product` | include: `LICENSE:1`, `README.md:81`, `Cargo.toml:5`, `crates/server/Cargo.toml:2`, `crates/server/src/main.rs:8`, `docker/Dockerfile:46` and `:58`, `docker/docker-compose.yml:25` and `scripts/release.bash:1` | found, performs, 3 matches; `lexcode.distribute.cargo-published` at the `[package]` header, line 1, of `crates/db_views/notification_sql/Cargo.toml`, `crates/db_views/report_combined/Cargo.toml` and `crates/db_views/report_combined_sql/Cargo.toml`; 31 further signals: 29 of `lexcode.distribute.cargo-package` in other member crates and 2 of `lexcode.distribute.woodpecker-docker-push` at `.woodpecker.yml:273` and `:294` (the `publish_release_docker_arm64` and `publish_release_docker_amd64` steps, new in 1.6.0) | Found by a different route, on no line or file the reading cites. The 3 matches are member crates that set `publish = true`, which says a crate is made available to others; the reading rests the row on the server that people install and run themselves, and the binary, Dockerfile, compose file and release script are not matched. The root manifest the reading cites at `Cargo.toml:5` is not matched either. The 2 Woodpecker signals are the release pipeline's Docker image pushes, in a file the reading does not cite (it cites the Dockerfile and `scripts/release.bash`); they add a signal and change neither the evidence nor the verdict |
 | `operates_social_platform` | include: the create handlers for posts, comments, communities and private messages (`crates/api/api_crud/src/post/create.rs:47`, `comment/create.rs:40`, `community/create.rs:50`, `private_message/create.rs:32`), `crates/api/api/src/post/like.rs:27`, `community/follow.rs:14`, the route table (`crates/api/routes/src/lib.rs:280` and `:309`), `crates/api/api_crud/src/user/create.rs:83` and `crates/db_schema/src/source/person.rs:36` | signal only, 4 matches; `lexcode.social.rs-follow-relation` at `crates/apub/activities/src/protocol/following/follow.rs:15` and `crates/db_schema/src/source/person.rs:159`, `lexcode.social.rs-post-model` at `crates/db_schema/src/source/post.rs:28`, `lexcode.social.rs-direct-message` at `crates/db_schema/src/source/private_message.rs:24` | Signal only, by design: the social rules are signal class. One match is in a file the reading cites (`person.rs`, well below its `:36` and `:52`); the others are the follow, post and private message data types. The handlers, the vote and follow actions and the route table are not matched |
 
 Unsure in the reading, and not scored: `records_text_chat`,
@@ -516,17 +569,16 @@ files, so the evidence there is missing from the record. No row's verdict
 changes on that account, because each of those rows is found or signalled on
 other lines.
 
-**Vendored code.** Of the record's 64 rows (29 evidence rows and 35 signal rows), 0 lie under a `vendor`, `Pods` or `node_modules` directory, so no row rests on vendored code.
+**Vendored code.** Of the record's 66 rows (29 evidence rows and 37 signal rows), 0 lie under a `vendor`, `Pods` or `node_modules` directory, so no row rests on vendored code.
 
 The scan's notices, as printed: skipped 1 symbolic link, and the engine could not
 read 18 files.
 
-**Re-run for the 1.5.0 release, 2026-11-16.** The release build gives the same
-record and the same score, except that the 6 `rs-password-hashing` signals under
-`ships_encryption` are gone (the table above is updated): 1.5.0 reads password
-hashing as no part of shipping encryption. The notices and the 0 FAIL are
-unchanged. The scan took 12 seconds and 0.85 GB at most, under a load average of
-about 24.
+**Compared with the 1.5.0 release run, 2026-11-16.** The score, every row's
+evidence and the notices are unchanged, and the check still reports 0 FAIL. The
+one difference is the 2 `woodpecker-docker-push` signals under
+`distributes_software_product` (64 rows became 66), from the Woodpecker CI rules
+added in 1.6.0.
 <!-- lemmy:end -->
 
 ## Ruby, ERB views and gems
