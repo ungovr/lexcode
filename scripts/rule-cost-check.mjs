@@ -23,9 +23,9 @@
 // The engine is LEXCODE_ENGINE, or the one the built CLI names (`npm run build`, `lexcode engine fetch`).
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -61,9 +61,10 @@ try {
   mkdirSync(join(tree, 'scripts'));
   mkdirSync(join(tree, 'rules', 'check'), { recursive: true });
   copyFileSync(script, join(tree, 'scripts', 'rule-cost.mjs'));
-  // rule-cost.mjs imports its filler and its Swift clearing tests; a script from before #13322 has no second file
-  for (const f of ['filler.mjs', 'swift-modifiers.mjs']) {
-    if (existsSync(join(dirname(script), f))) copyFileSync(join(dirname(script), f), join(tree, 'scripts', f));
+  // rule-cost.mjs imports modules beside it (its filler, its Swift clearing tests, its sampling rounds), and a
+  // fixed list of them went stale when #13322 added cost-samples.mjs: every sibling module is copied (#13531).
+  for (const f of readdirSync(dirname(script)).filter((n) => n.endsWith('.mjs') && n !== basename(script))) {
+    copyFileSync(join(dirname(script), f), join(tree, 'scripts', f));
   }
   symlinkSync(join(ROOT, 'node_modules'), join(tree, 'node_modules'), 'dir'); // rule-cost.mjs reads rule files with yaml
   const rules = join(tree, 'rules', 'check');
