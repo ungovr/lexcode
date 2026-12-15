@@ -46,35 +46,58 @@ The `ships_encryption` rows of the app readings below were measured again on
 platform's own ciphers and key agreement (the JDK's `Cipher`, .NET's `Aes`,
 Node's crypto module and the rest) and no longer read password hashing, and an
 encrypted attribute that holds only sign-in data no longer counts (see
-"Shipping encryption"). The one exception is the Canvas LMS reading, which was
-not run again for this release.
+"Shipping encryption"). The Canvas LMS reading has no `ships_encryption` row;
+its report of that activity beyond the reading was measured on 1.6.0 too, and
+every block below was run on that release.
 
 <!-- canvas:start -->
 ### Canvas LMS, read with Ruby
 
-Measured 2026-11-11 over `instructure/canvas-lms` at commit `1c9f0bb`, with
-lexcode `v1.1` (commit `103181c`), against a person's reading of the same
-commit (a hand-made table of what the code does, written before lexcode read
-Ruby and kept unchanged). The reading includes 14
-activities from code. Before lexcode read Ruby it showed 3 of them.
+Measured 2026-12-14 over `instructure/canvas-lms` at commit `1c9f0bb`, with
+lexcode 1.6.0 (release branch build at commit `071f59c`), against a person's
+reading of the same commit (a hand-made table of what the code does, written
+before lexcode read Ruby and kept unchanged; it has no answer-key file). The
+reading includes 14 activities from code. Before lexcode read Ruby it showed 3
+of them. Every figure below is from one run, `lexcode scan` with that build
+(the reading has no declaration, so no `lexcode check`): lexcode read 14,800
+files and 145 extracted script copies, in 75 seconds, 2.1 GB at most, on a
+shared machine (load average about 24 when the scan started). The notices it
+printed are at the end of this block.
 
-**Score: 7 of 14 found at evidence strength, 3 signal only, 4 missed. The 4
-misses all rest on Ruby evidence alone. 3 false positives. The baseline was 3
-of 14.** Of the 7, 4 are found from code that performs the activity and 3 from a
-gem or package that enables it. The false positives are one dependency match
+**Score: 7 of 14 found at evidence strength, 3 signal only, 4 missed. The score
+is the same as on 1.1, row for row; the baseline was 3 of 14.** The 4 misses all
+rest on Ruby evidence alone. 3 false positives, the same 3 as on 1.1. Of the 7,
+4 are found from code that performs the activity and 3 from a gem or package
+that enables it. The false positives are one dependency match
 (`aws-sdk-bedrockruntime`, which Canvas uses for embeddings), one signal
 (`lexcode.outreach.rb-send-in-background-job`, an administrator's job-status
 email) and the Kaltura signal on `processes_biometrics`
-(`lexcode.biometric.device-biometric-prompt`) that the baseline already had. No
-Ruby rule fired where the reading found nothing. Beyond the 14, lexcode reports
-`ships_encryption` (held in the registry; `gems/canvas_security` and
-`ui/shared/encrypted-forage`, which is what the reading names as standard
-crypto) and nothing for the activities the reading found none of. Recall is
-printed, never gated.
+(`lexcode.biometric.device-biometric-prompt`, at
+`packages/k5uploader/src/kaltura_request_builder.js:55`) that the baseline
+already had. No Ruby rule fired where the reading found nothing.
+
+What 1.6.0 changed for Canvas is outside those 14 rows. The gem reader (one-line
+group blocks, `end.each do`, `%q<>`, a split `add_dependency(`, #12880) and the
+gem component map (#12879) changed, and every gem match in the record reads the
+same as on 1.1: `aws-sdk-bedrockruntime`, `aws-sdk-sns`, `feedjira`, `inst_llm`,
+`sentry-rails` and `sentry-inst_jobs`, at the same `Gemfile.d/app.rb` lines
+(`:36`, `:39`, `:96`, `:65`, `:109`, `:110`). The Ruby encryption rules also
+changed (they read the platform's own ciphers, not password hashing), and that is
+where the Canvas record moved: see `ships_encryption` below. Recall is printed,
+never gated.
+
+Beyond the 14, lexcode reports `ships_encryption`, which the reading has no row
+for, and nothing for the activities the reading found none of (13 activities were
+searched and not found, among them `crawls_web`, `deploys_chatbot`,
+`generates_text`, `records_text_chat` and `relies_on_digital_identity`):
+
+| Beyond the reading | lexcode | Verdict |
+|---|---|---|
+| `ships_encryption` | found, performs 9 and enables 0; `lexcode.crypto.rb-platform-encryption`, 4 matches in `gems/canvas_security/lib/canvas_security.rb`: `:120` (`OpenSSL::Cipher.new("aes-256-gcm").encrypt` in `encrypt_data`), `:130` (the matching `decrypt_data`), `:151` (`aes-256-cbc` in `encrypt_password`) and `:165` (`aes-256-cbc` in the decrypt loop over `encryption_keys`); `lexcode.crypto.rb-library-encryption` at `canvas_security.rb:266` (`JSON::JWE.new(jws)` with `enc = "A256GCM"`); `lexcode.crypto.js-library-encryption`, 4 matches: `packages/canvas-rce/src/util/encrypted-storage.ts:33` and `:53` (`CryptoES.RC4` in CFB mode) and `ui/shared/encrypted-forage/index.js:30` and `:44` (`CryptoJS.AES`) | The reading names `canvas_security` and `encrypted-forage` as standard crypto but has no row for the activity, so this is neither found nor missed. The four platform-cipher matches are the 1.6.0 rule reading `OpenSSL::Cipher` calls at the pinned commit, and they hold real encryption of stored data (the instance's key encrypts a payload and a stored secret). The `canvas-rce` match is the same kind of code as `encrypted-forage`, a browser store sealed with a passphrase |
 
 | Activity | The reading | lexcode | Verdict |
 |---|---|---|---|
-| `processes_personal_data` | include: `app/controllers/application_controller.rb:453` (Pendo payload with email and name), `app/models/user.rb:1709` (MD5 of email to Gravatar) | found, 12 performs and 4 enables; `lexcode.personal.rb-third-party-person` at `app/models/user.rb:1709` | Found, on the same code the reading cites. The other 11 performs matches (permitted `:email` params, `request.remote_ip` stored and logged, the `pseudonym` sign-in model, schema columns) also hold personal data. The Pendo payload at `:453` is not itself matched |
+| `processes_personal_data` | include: `app/controllers/application_controller.rb:453` (Pendo payload with email and name), `app/models/user.rb:1709` (MD5 of email to Gravatar) | found, 12 performs and 4 enables; `lexcode.personal.rb-third-party-person` at `app/models/user.rb:1709` | Found, on the same code the reading cites. The other 11 performs matches (permitted `:email` params, `request.remote_ip` stored and logged, the `pseudonym` sign-in model, schema columns) also hold personal data. The Pendo payload at `:453` is not matched, and that file (`app/controllers/application_controller.rb`) is one the engine could not parse in full (see the notices) |
 | `ships_consumer_interface` | include: `app/models/course.rb:1266` (`public_courses`), `app/views/layouts/application.html.erb` | signal only, 1 match; `lexcode.consumer.rb-signup-route` at `config/routes.rb:1009` | Signal only. The evidence is other code: a self-registration route, which the reading calls an institution-level switch. The public-course scope and the layout are not matched |
 | `automated_outreach` | include: `app/models/message.rb:1058` (`deliver_via_email`), `:1119` (`deliver_via_push`), SNS at `app/models/notification_endpoint.rb:38` | found, enables, 1 match; `pkg:gem/aws-sdk-sns` at `Gemfile.d/app.rb:39`. Also a signal at `lib/support_helpers/fixer.rb:77` | Found by dependency, and it is the SNS client the reading cites. No performs rule fired on `message.rb`. The signal is a **false positive**: a one-off status email to the staff member who ran a support fixer, not outreach to people |
 | `records_text_chat` | include: `app/models/conversation_message.rb:21`, `app/services/ai_experiences/conversation_continue_service.rb:49` | missed (searched, not found) | Missed. Ruby evidence only: Inbox messages are saved with `ConversationMessage.new` in `conversation.rb:339`, and the AI transcript goes through Canvas's own HTTP client (`@client.post(".../messages/add")`), neither a shape the chat rules name |
@@ -87,7 +110,18 @@ printed, never gated.
 | `aggregates_content` | include: `lib/external_feed_aggregator.rb:89` (`CanvasHttp.get(feed.url)`), scheduled at `config/initializers/periodic_jobs.rb:114` | found, performs 1 and enables 1; `lexcode.aggregate.rb-feedjira-parse` at `lib/external_feed_aggregator.rb:68`, `pkg:gem/feedjira` (`Gemfile.d/app.rb:96`) | Found, in the same file and the same feed pipeline: `Feedjira.parse` on the body fetched at `:89` |
 | `crawls_web` | include: `lib/external_feed_aggregator.rb:89`, `lib/course_link_validator.rb:318` (`CanvasHttp.head`, then `get`) | missed (searched, not found) | Missed. Ruby evidence only: both fetches go through `CanvasHttp`, a Canvas class that no rule names, and the feed fetch is not inside a loop over a URL list |
 | `operates_social_platform` | include: `app/models/discussion_entry.rb:21`, `app/models/discussion_topic.rb:20`, `app/models/conversation_message.rb:21` | signal only, 1 match; `lexcode.social.rb-direct-message` at `app/models/conversation_message.rb:30` | Signal only, in a file the reading cites (the Inbox message model). The discussion models are not matched |
-| `distributes_software_product` | include: `LICENSE:1` (AGPL), `Dockerfile.production:7`, `README.md:11` install section | signal only, 89 matches (58 `rb-gemspec`, 31 `rb-gem-tasks`) over 53 `gems/*` directories, from `gems/activesupport-suspend_callbacks` on | Signal only, from other code: the repository's internal gems, which Canvas loads by path. The rule's own message says a gemspec may never be published. The reading's evidence (license, production Dockerfile, install section) is still not read. The baseline's miss, now a signal |
+| `distributes_software_product` | include: `LICENSE:1` (AGPL), `Dockerfile.production:7`, `README.md:11` install section | signal only, 89 matches (58 `rb-gemspec`, 31 `rb-gem-tasks`) over 58 `gems/*` directories (53 on the 1.1 run's count), from `gems/activesupport-suspend_callbacks` on | Signal only, from other code: the repository's internal gems, which Canvas loads by path. The rule's own message says a gemspec may never be published. The reading's evidence (license, production Dockerfile, install section) is still not read. The baseline's miss, now a signal |
+
+Scan notices, as printed: 8 symbolic links skipped, 9 bundled, minified or
+generated files skipped, 10 files over 5 MB skipped, 12 files with a line over
+100,000 characters skipped, and the engine could not read 14 files in full
+(among them `app/controllers/application_controller.rb`,
+`app/controllers/rubric_assessments_controller.rb`,
+`lib/microsoft_sync/graph_service/education_classes_endpoints.rb` and
+`ui/features/inbox/react/components/ManageUserLabels/ManageUserLabels.tsx`; the
+rest of each file is still matched). The scan also lists 5 declaration files
+(Agent Skill files under `.claude/skills/`) that it notes as present and not
+read by lexcode.
 <!-- canvas:end -->
 
 <!-- sakai:start -->
