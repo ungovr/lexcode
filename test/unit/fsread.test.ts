@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -188,10 +188,14 @@ describe('readRegularHead', () => {
   });
 
   it('takes the root\'s real path when the caller gives it, and refuses a file outside it', () => {
+    // The root is reached through a link, as every temporary directory is on macOS (/var is /private/var):
+    // the caller resolves it once, and the path as given never stands in for the real one.
     const d = dir();
     mkdirSync(join(d, 'repo'));
     writeFileSync(join(d, 'repo', 'a.json'), '{}');
-    expect(readRegularHead(join(d, 'repo', 'a.json'), 8, { insideRoot: join(d, 'repo'), insideRealRoot: join(d, 'repo') }).byteLength).toBe(2);
-    expect(() => readRegularHead(join(d, 'repo', 'a.json'), 8, { insideRoot: join(d, 'repo'), insideRealRoot: join(d, 'other') })).toThrow(/outside the repository/);
+    if (posix) symlinkSync(join(d, 'repo'), join(d, 'link'));
+    const root = join(d, posix ? 'link' : 'repo');
+    expect(readRegularHead(join(root, 'a.json'), 8, { insideRoot: root, insideRealRoot: realpathSync(root) }).byteLength).toBe(2);
+    expect(() => readRegularHead(join(root, 'a.json'), 8, { insideRoot: root, insideRealRoot: join(realpathSync(d), 'other') })).toThrow(/outside the repository/);
   });
 });
